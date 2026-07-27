@@ -17,15 +17,18 @@ Usage:
         --vcf sample.vcf.gz \\
         --sample SAMPLE_NAME \\
         --output_dir /path/to/output \\
-        [--iupac]
+        [--iupac | --random-het] [--seed N]
 
 Notes:
     - Only SNPs are handled; indels are ignored.
     - With --iupac, heterozygous SNPs are encoded as IUPAC ambiguity codes in FNA,
       and FAA uses ambiguous translation (X if ambiguous amino acid, otherwise
       the unambiguous amino acid if all codon variants agree).
-    - Without --iupac, the ALT allele is used for homozygous alt and het calls
-      (matching GATK FastaAlternateReferenceMaker default behaviour).
+    - With --random-het, one allele is drawn at random (per genotype call) from the
+      sample's called alleles, so heterozygous sites resolve to a single base (REF or
+      ALT). Draws are reproducible for a given --seed. Mutually exclusive with --iupac.
+    - Without --iupac or --random-het, the ALT allele is used for homozygous alt and het
+      calls (matching GATK FastaAlternateReferenceMaker default behaviour).
     - GFF files are copied unchanged (SNP-only: coordinates never shift).
     - The VCF must be bgzipped and tabix-indexed, or a plain .vcf (slower).
     - CDS structure is resolved from MetaEuk GFF files (rerun_results preferred,
@@ -35,6 +38,7 @@ Notes:
 """
 
 import argparse
+import random
 import shutil
 import sys
 from pathlib import Path
@@ -78,7 +82,8 @@ def resolve_vcf_sample(vcf: pysam.VariantFile, sample: Optional[str]) -> Optiona
 
 
 def load_vcf_snps(vcf: pysam.VariantFile, chrom: str, start1: int, end1: int,
-                  sample_name: Optional[str], iupac: bool) -> dict:
+                  sample_name: Optional[str], iupac: bool,
+                  random_het: bool = False, rng: Optional[random.Random] = None) -> dict:
     """
     Load SNPs from an already-open VCF for a given region (1-based, inclusive).
     Returns dict {pos1 (int): base (str)}.
@@ -114,6 +119,13 @@ def load_vcf_snps(vcf: pysam.VariantFile, chrom: str, start1: int, end1: int,
 
             if iupac:
                 snps[pos1] = bases_to_iupac(allele_bases)
+            elif random_het:
+                # Draw one called allele at random; het sites resolve to REF or ALT.
+                chosen = rng.choice(allele_indices)
+                if chosen == 0:
+                    snps[pos1] = rec.ref.upper()
+                elif chosen <= len(alts):
+                    snps[pos1] = alts[chosen - 1].upper()
             else:
                 alt_alleles = [alts[i - 1].upper() for i in allele_indices if i > 0]
                 if alt_alleles:
@@ -121,6 +133,8 @@ def load_vcf_snps(vcf: pysam.VariantFile, chrom: str, start1: int, end1: int,
         else:
             if iupac:
                 snps[pos1] = bases_to_iupac({rec.ref.upper(), alts[0].upper()})
+            elif random_het:
+                snps[pos1] = rng.choice([rec.ref.upper(), alts[0].upper()])
             else:
                 snps[pos1] = alts[0].upper()
 
@@ -133,7 +147,8 @@ def load_vcf_snps(vcf: pysam.VariantFile, chrom: str, start1: int, end1: int,
 
 def process_busco_gene(busco_id: str, single_copy_busco_sequences: Path, output_dir: Path,
                        vcf: pysam.VariantFile, sample_name: Optional[str], iupac: bool,
-                       rerun_index: dict, initial_index: dict):
+                       rerun_index: dict, initial_index: dict,
+                       random_het: bool = False, rng: Optional[random.Random] = None):
     """Process one BUSCO gene: update FNA and FAA; copy GFF unchanged."""
 
     fna_file = single_copy_busco_sequences / f"{busco_id}.fna"
@@ -171,7 +186,7 @@ def process_busco_gene(busco_id: str, single_copy_busco_sequences: Path, output_
         snps_by_region = {}
         for exon_idx, (exon_start1, exon_end1) in enumerate(exons):
             snps = load_vcf_snps(vcf, chrom, exon_start1, exon_end1,
-                                  sample_name, iupac)
+                                  sample_name, iupac, random_het, rng)
             if snps:
                 snps_by_region[exon_idx] = snps
 
@@ -235,7 +250,22 @@ def main():
         help="Encode heterozygous SNPs as IUPAC ambiguity codes "
              "(like GATK --use-iupac-sample)"
     )
+    parser.add_argument(
+        "--random-het", dest="random_het", action="store_true",
+        help="Resolve each genotype by drawing one called allele at random "
+             "(heterozygous sites become a single REF or ALT base). "
+             "Mutually exclusive with --iupac."
+    )
+    parser.add_argument(
+        "--seed", type=int, default=0,
+        help="Random seed for --random-het (default: 0), for reproducible draws."
+    )
     args = parser.parse_args()
+
+    if args.iupac and args.random_het:
+        sys.exit("ERROR: --iupac and --random-het are mutually exclusive.")
+
+    rng = random.Random(args.seed) if args.random_het else None
 
     single_copy_busco_sequences   = Path(args.single_copy_busco_sequences)
     metaeuk_output = Path(args.metaeuk_output)
@@ -258,6 +288,7 @@ def main():
 
     print(f"Found {len(busco_ids)} BUSCO genes to process.")
     print(f"IUPAC mode: {'ON' if args.iupac else 'OFF'}")
+    print(f"Random-het mode: {'ON (seed=%d)' % args.seed if args.random_het else 'OFF'}")
     print(f"Output dir: {output_dir}\n")
 
     errors = 0
@@ -273,6 +304,8 @@ def main():
                 iupac=args.iupac,
                 rerun_index=rerun_index,
                 initial_index=initial_index,
+                random_het=args.random_het,
+                rng=rng,
             )
         except Exception as e:
             print(f"  ERROR: {e}")

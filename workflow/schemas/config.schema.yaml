@@ -55,6 +55,10 @@ properties:
   # ---- Reconstruction ----
   apply_vcf_iupac:
     type: boolean
+  apply_vcf_random_het:
+    type: boolean
+  apply_vcf_seed:
+    type: integer
   reconstruct_refs_as_species:
     type: boolean
   altref_gapaware_insertion:

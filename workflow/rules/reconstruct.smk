@@ -94,6 +94,8 @@ rule apply_vcf_to_busco:
     params:
         sample=lambda wc: reconstruct_map[wc.species]["sample"],
         iupac="--iupac" if config.get("apply_vcf_iupac") else "",
+        random_het="--random-het" if config.get("apply_vcf_random_het") else "",
+        seed=f"--seed {config['apply_vcf_seed']}" if config.get("apply_vcf_seed") is not None else "",
     log:
         std=log_dir_path / "apply_vcf_to_busco.{species}.log",
         cluster_log=cluster_log_dir_path / "apply_vcf_to_busco.{species}.cluster.log",
@@ -115,6 +117,8 @@ rule apply_vcf_to_busco:
         " --sample {params.sample} "
         " --output_dir {output.seqs} "
         " {params.iupac} "
+        " {params.random_het} "
+        " {params.seed} "
         " 1> {log.std} 2>&1; "
         " mkdir -p {output.multi_copy}; "
         " ln -r -s {input.busco_summary} {output.summary}; "

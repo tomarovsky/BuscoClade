@@ -1,8 +1,11 @@
 """Unit tests for workflow/scripts/apply_vcf_to_busco.py.
 
 Covers the VCF-facing logic: sample resolution and the SNP-loading rules
-(SNP-only filtering, genotype-aware allele selection, and IUPAC het encoding).
+(SNP-only filtering, genotype-aware allele selection, IUPAC het encoding,
+and random-het allele draws).
 """
+import random
+
 import pytest
 
 pysam = pytest.importorskip("pysam")
@@ -88,3 +91,41 @@ def test_load_vcf_snps_sites_only(tmp_path):
     assert avb.load_vcf_snps(vcf, "chr1", 1, 30, None, iupac=False) == {10: "G"}
     vcf2 = _make_vcf(tmp_path, header, records, name="sites2.vcf")
     assert avb.load_vcf_snps(vcf2, "chr1", 1, 30, None, iupac=True) == {10: "R"}
+
+
+# ---------------------------------------------------------------------------
+# Random-het allele draws
+# ---------------------------------------------------------------------------
+
+def _random_het_snps(tmp_path, seed, name):
+    vcf = _make_vcf(tmp_path, VCF_HEADER, VCF_RECORDS, name=name)
+    return avb.load_vcf_snps(
+        vcf, "chr1", 1, 30, "SAMPLE1",
+        iupac=False, random_het=True, rng=random.Random(seed),
+    )
+
+
+def test_load_vcf_snps_random_het_resolves_to_single_base(tmp_path):
+    snps = _random_het_snps(tmp_path, seed=0, name="rh.vcf")
+    # 10 hom-alt -> G always; 15 het (C/T,A) -> a single REF/ALT base, never IUPAC;
+    # 20 indel skipped; 25 hom-ref -> REF G. No ambiguity codes appear.
+    assert snps[10] == "G"
+    assert snps[15] in {"C", "T"}
+    assert snps[25] == "G"
+    assert set(snps) == {10, 15, 25}
+
+
+def test_load_vcf_snps_random_het_is_reproducible_per_seed(tmp_path):
+    a = _random_het_snps(tmp_path, seed=42, name="rh_a.vcf")
+    b = _random_het_snps(tmp_path, seed=42, name="rh_b.vcf")
+    assert a == b
+
+
+def test_load_vcf_snps_random_het_draws_both_alleles_across_seeds(tmp_path):
+    # Over many seeds the het site must resolve to both REF (C) and ALT (T),
+    # confirming the draw is genuinely random rather than a fixed pick.
+    seen = {
+        _random_het_snps(tmp_path, seed=s, name=f"rh_{s}.vcf")[15]
+        for s in range(20)
+    }
+    assert seen == {"C", "T"}
