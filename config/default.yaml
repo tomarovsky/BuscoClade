@@ -56,6 +56,8 @@ busco_histogram_colors: "#23b4e8,#008dbf,#fbbc04,#ea4335" # per S, D, F, M BUSCO
 #                                                       reconstructed, coordinate-identical
 #                                                       genome (apply_consensus_to_busco)
 apply_vcf_iupac: False # encode heterozygous SNPs as IUPAC ambiguity codes (VCF source only)
+apply_vcf_random_het: False # resolve each genotype by drawing one called allele at random (het sites -> single REF/ALT base; VCF source only; mutually exclusive with apply_vcf_iupac)
+apply_vcf_seed: 0 # random seed for apply_vcf_random_het, for reproducible draws
 reconstruct_refs_as_species: False # include each ref.fasta itself as a species in the tree
 altref_gapaware_insertion: False # Insert reconstructed sequences into alignments using gap positions of the corresponding reference
 # instead of re-aligning (faster, recommended when working with many reconstructed samples using PRANK as aligner)
@@ -98,7 +100,7 @@ phylip_neighbor_params: "" # Use 'N\n' to set UPGMA. NJ (default) if "".
 raxml_params: "--model GTR+G --bs-trees 100"
 
 # ---- Рhylogenetic tree visualization ----
-tree_visualization_params: "" # Specify vizualisation outgroup as it should be named "--outgroup Homo sapiens" or "--outgroup species 1,species 2"
+tree_visualization_params: "" # Specify vizualisation outgroup as it should be named "--outgroup Homo_sapiens" or "--outgroup species_1,species_2"
 
 # ============================================================================
 # DIRECTORY STRUCTURE
