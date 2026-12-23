@@ -4,7 +4,7 @@ __author__ = "tomarovsky"
 import bz2
 import gzip
 from argparse import ArgumentParser
-from collections import OrderedDict, defaultdict
+from collections import defaultdict
 
 import numpy as np
 import pandas as pd
@@ -19,25 +19,25 @@ def metaopen(filename, mode="rt", buffering=None):
 
 
 def parse_fasta(path, buffering=None):
-    print("parse_sequences started")
-    seqs = OrderedDict()
-    lengths_dict = {}
-    header = None
-
+    """Keep per-contig counts, not the assembly or a whole unwrapped chromosome."""
+    counts = {}
+    current = None
     with metaopen(path, "rt", buffering) as f:
-        for line in f:
+        while line := f.readline(1024 * 1024):
             if line.startswith(">"):
-                header = line[1:].strip().split(" ")[0]
-                seqs[header] = []
-            else:
-                seqs[header].append(line.rstrip())
+                if not line.endswith("\n"):
+                    raise ValueError(f"Invalid or oversized FASTA header in {path}")
+                name = line[1:].strip().split(" ")[0]
+                current = counts[name] = [0, 0, 0]
+                continue
+            if current is None:
+                raise ValueError(f"Expected a FASTA header in {path}")
+            bases = line.rstrip().upper()
+            current[0] += len(bases)
+            current[1] += bases.count("G") + bases.count("C")
+            current[2] += bases.count("N")
 
-    for name, chunks in seqs.items():
-        seqs[name] = "".join(chunks)
-        lengths_dict[name] = len(seqs[name])
-
-    lengths_df = pd.DataFrame.from_dict({"lengths": lengths_dict})
-    return seqs, lengths_df
+    return pd.DataFrame.from_dict(counts, orient="index", columns=["lengths", "gc", "n"], dtype=np.int64)
 
 
 def contig_count(df, min_contig) -> int:
@@ -55,25 +55,15 @@ def total_length(df, min_contig) -> int:
     return df[df["lengths"] >= min_contig]["lengths"].sum()
 
 
-def n_amount(df, sequences_dict, min_contig):
-    print("n_amount started")
-    count = 0
-    index_list = df[df["lengths"] >= min_contig].index
-    for i in index_list:
-        count += sequences_dict[i].upper().count("N")
-    return count
+def n_amount(df, min_contig):
+    return df.loc[df["lengths"] >= min_contig, "n"].sum()
 
 
-def gc_content(df, sequences_dict, min_contig) -> float:
-    print("gc_content started")
-    count = 0
-    index_list = df[df["lengths"] >= min_contig].index
-    for i in index_list:
-        count += sequences_dict[i].upper().count("G") + sequences_dict[i].upper().count("C")
-
-    t_len = total_length(df, min_contig)
-    result = round(count / t_len * 100, 2) if t_len > 0 else 0
-    return result
+def gc_content(df, min_contig) -> float:
+    selected = df["lengths"] >= min_contig
+    length = df.loc[selected, "lengths"].sum()
+    count = df.loc[selected, "gc"].sum()
+    return round(count / length * 100, 2) if length > 0 else 0
 
 
 def n_l_statistics(df, percent: int, min_contig: int) -> list:
@@ -125,7 +115,7 @@ def main():
     data_dict = defaultdict(list)
 
     for file in args.input:
-        seq_dict, lengths_df = parse_fasta(file, args.buffering)
+        lengths_df = parse_fasta(file, args.buffering)
 
         for mc in args.min_contig:
             data_dict[f"Contigs(>={mc})"].append(contig_count(lengths_df, mc))
@@ -134,10 +124,10 @@ def main():
             data_dict[f"Totallength(>={mc})"].append(total_length(lengths_df, mc))
 
         for mc in args.min_contig:
-            data_dict[f"GC(%)(>={mc})"].append(gc_content(lengths_df, seq_dict, mc))
+            data_dict[f"GC(%)(>={mc})"].append(gc_content(lengths_df, mc))
 
         for mc in args.min_contig:
-            data_dict[f"N_amount(>={mc})"].append(n_amount(lengths_df, seq_dict, mc))
+            data_dict[f"N_amount(>={mc})"].append(n_amount(lengths_df, mc))
 
         data_dict["Largestcontig"].append(largest_contig_length(lengths_df))
 
