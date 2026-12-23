@@ -19,6 +19,7 @@ def test_tree_reruns_preserve_unrelated_files(tmp_path):
     shutil.copy(ROOT / "config/default.yaml", tmp_path)
     (tmp_path / "Snakefile").write_text('''
 from pathlib import Path
+import shlex
 configfile: "default.yaml"
 config["raxml_params"] = "--model GTR+G --bs-trees 2 --tree pars --seed 42"
 config["rapidnj_params"] = ""

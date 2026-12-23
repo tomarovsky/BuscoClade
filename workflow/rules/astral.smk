@@ -10,7 +10,7 @@ rule iqtree_per_fna:
         astral_dir_path / "iqtree_per_fna" / "{N}.fna.model.gz",
         astral_dir_path / "iqtree_per_fna" / "{N}.fna.treefile",
     params:
-        options=config["iqtree_per_fna_params"],
+        options=shlex.split(config["iqtree_per_fna_params"]),
         outdir=astral_dir_path / "iqtree_per_fna",
         prefix=lambda wildcards, output: output[0][:-6],
     log:
@@ -27,12 +27,12 @@ rule iqtree_per_fna:
         mem_mb=config["iqtree_per_fna_mem_mb"],
     threads: config["iqtree_per_fna_threads"]
     shell:
-        " mkdir -p {params.outdir}; "
-        " if [ -s {input} ]; then "
-        "     iqtree -nt {threads} -s {input} --prefix {params.prefix} {params.options} > {log.std} 2>&1; "
+        " mkdir -p {params.outdir:q}; "
+        " if [ -s {input:q} ]; then "
+        "     iqtree -nt {threads} -s {input:q} --prefix {params.prefix:q} {params.options:q} > {log.std:q} 2>&1; "
         " else "
-        "     echo 'Skipping iqtree for {wildcards.N}: empty input' > {log.std}; "
-        "     touch {output}; "
+        "     echo 'Skipping iqtree for' {wildcards.N:q}': empty input' > {log.std:q}; "
+        "     touch {output:q}; "
         " fi "
 
 
@@ -55,7 +55,7 @@ rule concat_newick_files:
         mem_mb=config["processing_mem_mb"],
     threads: config["processing_threads"]
     shell:
-        " cat {input} > {output} 2> {log.std}; "
+        " cat {input:q} > {output:q} 2> {log.std:q}; "
 
 
 rule nodes_filtration_by_support:
@@ -79,7 +79,7 @@ rule nodes_filtration_by_support:
         mem_mb=config["processing_mem_mb"],
     threads: config["processing_threads"]
     shell:
-        " nw_ed {input} 'i & b<{params.support}' o > {output} 2> {log.std}; "
+        " nw_ed {input:q} 'i & b<{params.support}' o > {output:q} 2> {log.std:q}; "
 
 
 rule astral_tree:
@@ -88,7 +88,7 @@ rule astral_tree:
     output:
         astral_dir_path / astral_tree,
     params:
-        config["astral_params"],
+        options=shlex.split(config["astral_params"]),
     log:
         std=log_dir_path / "astral_tree.log",
         cluster_log=cluster_log_dir_path / "astral_tree.cluster.log",
@@ -103,4 +103,4 @@ rule astral_tree:
         mem_mb=config["astral_mem_mb"],
     threads: config["astral_threads"]
     shell:
-        " astral4 -t {threads} -o {output} {params} {input} 1> {log.std} 2>&1"
+        " astral4 -t {threads} -o {output:q} {params.options:q} {input:q} 1> {log.std:q} 2>&1"

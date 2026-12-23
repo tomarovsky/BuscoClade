@@ -43,7 +43,7 @@ if config.get("alignment") == "prank":
             _aligner_output_dir / "{N}.fna",
         params:
             prefix=lambda wildcards, output: output[0][:-4],
-            options=config["prank_params"],
+            options=shlex.split(config["prank_params"]),
             timeout=f"{prank_minutes}m",
         log:
             std=log_dir_path / "prank.{N}.log",
@@ -62,7 +62,7 @@ if config.get("alignment") == "prank":
             r"""
             # PRANK can exit zero on invalid options without writing a new alignment.
             rm -f -- {params.prefix:q}.best.fas
-            if timeout --kill-after=5m {params.timeout} prank -d={input:q} -o={params.prefix:q} {params.options} > {log.std:q} 2>&1; then
+            if timeout --kill-after=5m {params.timeout:q} prank -d={input:q} -o={params.prefix:q} {params.options:q} > {log.std:q} 2>&1; then
                 if [ ! -s {params.prefix:q}.best.fas ]; then
                     echo 'PRANK produced no alignment for' {wildcards.N:q} | tee -a {log.std:q} >&2
                     exit 1
@@ -99,7 +99,7 @@ if config["alignment"] == "mafft":
         output:
             _aligner_output_dir / "{N}.fna",
         params:
-            options=config["mafft_params"],
+            options=shlex.split(config["mafft_params"]),
         log:
             std=log_dir_path / "mafft.{N}.log",
             cluster_log=cluster_log_dir_path / "mafft.{N}.cluster.log",
@@ -114,7 +114,7 @@ if config["alignment"] == "mafft":
             mem_mb=config["mafft_mem_mb"],
         threads: config["mafft_threads"]
         shell:
-            " mafft --thread {threads} {params.options} {input} > {output} 2> {log.std}; "
+            " mafft --thread {threads} {params.options:q} {input:q} > {output:q} 2> {log.std:q}; "
 
 
 if config["alignment"] == "muscle":
@@ -125,7 +125,7 @@ if config["alignment"] == "muscle":
         output:
             _aligner_output_dir / "{N}.fna",
         params:
-            options=config["muscle_params"],
+            options=shlex.split(config["muscle_params"]),
         log:
             std=log_dir_path / "muscle.{N}.log",
             cluster_log=cluster_log_dir_path / "muscle.{N}.cluster.log",
@@ -140,7 +140,7 @@ if config["alignment"] == "muscle":
             mem_mb=config["muscle_mem_mb"],
         threads: config["muscle_threads"]
         shell:
-            "muscle -align {input:q} -output {output:q} -threads {threads} {params.options} > {log.std:q} 2>&1"
+            "muscle -align {input:q} -output {output:q} -threads {threads} {params.options:q} > {log.std:q} 2>&1"
 
 
 # ---- Gap-aware reconstructed-sequence insertion ----

@@ -8,7 +8,7 @@ rule raxml:
         treefile=raxml_dir_path / f"{fasta_filename}.raxml.treefile",
     params:
         support=raxml_dir_path / f"{fasta_filename}.raxml.support",
-        options=config["raxml_params"],
+        options=shlex.split(config["raxml_params"]),
         prefix=raxml_dir_path / fasta_filename,
     log:
         std=log_dir_path / "raxml.log",
@@ -25,6 +25,6 @@ rule raxml:
     threads: config["raxml_threads"],
     shell:
         """
-        raxml-ng --redo --threads {threads} --all --msa {input:q} --prefix {params.prefix:q} {params.options} > {log.std:q} 2>&1
+        raxml-ng --redo --threads {threads} --all --msa {input:q} --prefix {params.prefix:q} {params.options:q} > {log.std:q} 2>&1
         mv {params.support:q} {output.treefile:q}
         """

@@ -33,6 +33,11 @@ Place genome assemblies into `input/genomes/`. The file prefix is used as the
 sample name in the output phylogeny. Supported extensions: `.fasta`, `.fna`,
 `.fa`, and their gzipped versions (`.fasta.gz`, `.fna.gz`, `.fa.gz`).
 
+Use ASCII letters, digits, underscores, dots and hyphens for sample and reference
+IDs. Start with a letter, digit or underscore. This applies to filename stems,
+`species_list` entries and sample IDs in the multi-sample VCF header. Directory
+names can contain spaces.
+
 ### Reconstructed samples against a reference genome
 
 If you have per-sample VCFs and/or already-reconstructed consensus genomes,

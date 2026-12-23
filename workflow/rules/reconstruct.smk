@@ -17,7 +17,7 @@ rule tabix_index:
     conda:
         main_env
     shell:
-        " tabix -p vcf {input} 1> {log.std} 2>&1; "
+        " tabix -p vcf {input:q} 1> {log.std:q} 2>&1; "
 
 
 rule link_ref_to_genomes_dir:
@@ -35,7 +35,7 @@ rule link_ref_to_genomes_dir:
         cluster_log=cluster_log_dir_path / "link_ref_to_genomes_dir.{ref_basename}.cluster.log",
         cluster_err=cluster_log_dir_path / "link_ref_to_genomes_dir.{ref_basename}.cluster.err",
     shell:
-        " ln -sr {input} {output} 1> {log.std} 2>&1; "
+        " ln -sr {input:q} {output:q} 1> {log.std:q} 2>&1; "
 
 
 rule prepare_reconstruct_consensus:
@@ -62,11 +62,11 @@ rule prepare_reconstruct_consensus:
         mem_mb=config["processing_mem_mb"],
     threads: config["processing_threads"]
     shell:
-        " case \"{input}\" in "
-        "   *.gz) zcat {input} > {output.fasta} 2> {log.std} ;; "
-        "   *) ln -sr {input} {output.fasta} 2> {log.std} ;; "
+        " case {input:q} in "
+        "   *.gz) zcat {input:q} > {output.fasta:q} 2> {log.std:q} ;; "
+        "   *) ln -sr {input:q} {output.fasta:q} 2> {log.std:q} ;; "
         " esac; "
-        " samtools faidx {output.fasta} 2>> {log.std}; "
+        " samtools faidx {output.fasta:q} 2>> {log.std:q}; "
 
 
 rule apply_vcf_to_busco:
@@ -95,7 +95,7 @@ rule apply_vcf_to_busco:
         sample=lambda wc: reconstruct_map[wc.species]["sample"],
         iupac="--iupac" if config.get("apply_vcf_iupac") else "",
         random_het="--random-het" if config.get("apply_vcf_random_het") else "",
-        seed=f"--seed {config['apply_vcf_seed']}" if config.get("apply_vcf_seed") is not None else "",
+        seed=["--seed", str(config["apply_vcf_seed"])] if config.get("apply_vcf_seed") is not None else [],
     log:
         std=log_dir_path / "apply_vcf_to_busco.{species}.log",
         cluster_log=cluster_log_dir_path / "apply_vcf_to_busco.{species}.cluster.log",
@@ -111,17 +111,17 @@ rule apply_vcf_to_busco:
     threads: config["processing_threads"]
     shell:
         " workflow/scripts/apply_vcf_to_busco.py "
-        " --single_copy_busco_sequences {input.single_copy_busco_sequences} "
-        " --metaeuk_output {input.metaeuk_output} "
-        " --vcf {input.vcf} "
-        " --sample {params.sample} "
-        " --output_dir {output.seqs} "
-        " {params.iupac} "
-        " {params.random_het} "
-        " {params.seed} "
-        " 1> {log.std} 2>&1; "
-        " mkdir -p {output.multi_copy}; "
-        " ln -r -s {input.busco_summary} {output.summary}; "
+        " --single_copy_busco_sequences {input.single_copy_busco_sequences:q} "
+        " --metaeuk_output {input.metaeuk_output:q} "
+        " --vcf {input.vcf:q} "
+        " --sample {params.sample:q} "
+        " --output_dir {output.seqs:q} "
+        " {params.iupac:q} "
+        " {params.random_het:q} "
+        " {params.seed:q} "
+        " 1> {log.std:q} 2>&1; "
+        " mkdir -p {output.multi_copy:q}; "
+        " ln -r -s {input.busco_summary:q} {output.summary:q}; "
 
 
 rule apply_consensus_to_busco:
@@ -161,10 +161,10 @@ rule apply_consensus_to_busco:
     threads: config["processing_threads"]
     shell:
         " workflow/scripts/apply_consensus_to_busco.py "
-        " --single_copy_busco_sequences {input.single_copy_busco_sequences} "
-        " --metaeuk_output {input.metaeuk_output} "
-        " --consensus {input.consensus_fasta} "
-        " --output_dir {output.seqs} "
-        " 1> {log.std} 2>&1; "
-        " mkdir -p {output.multi_copy}; "
-        " ln -r -s {input.busco_summary} {output.summary}; "
+        " --single_copy_busco_sequences {input.single_copy_busco_sequences:q} "
+        " --metaeuk_output {input.metaeuk_output:q} "
+        " --consensus {input.consensus_fasta:q} "
+        " --output_dir {output.seqs:q} "
+        " 1> {log.std:q} 2>&1; "
+        " mkdir -p {output.multi_copy:q}; "
+        " ln -r -s {input.busco_summary:q} {output.summary:q}; "

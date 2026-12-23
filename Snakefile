@@ -2,6 +2,7 @@ from pathlib import Path
 import gzip
 import os
 import re
+import shlex
 
 from snakemake.utils import validate
 
@@ -118,6 +119,14 @@ def get_toplevel_fasta_files(directory: Path) -> list[Path]:
     return files
 
 
+def validate_sample_id(name: str, source):
+    if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", name):
+        raise ValueError(
+            f"Invalid sample ID {name!r} in {source}. Use letters, digits, underscores, "
+            "dots or hyphens; start with a letter, digit or underscore."
+        )
+
+
 def discover_busco_inputs(root: Path, genome_dir: Path):
     """
     Index assemblies, references and reconstructed samples by their output IDs.
@@ -131,6 +140,7 @@ def discover_busco_inputs(root: Path, genome_dir: Path):
     sources = {}
 
     def register(name, path):
+        validate_sample_id(name, path)
         if name in sources:
             raise ValueError(f"Conflicting ID '{name}': {sources[name]} and {path}")
         sources[name] = path
@@ -399,6 +409,8 @@ if config.get("vcf2phylip"):
 elif "species_list" not in config:
     config["species_list"] = get_species_list(reconstructed_species, genome_species, reconstructed_refs)
 
+for _species in config["species_list"]:
+    validate_sample_id(_species, vcf_file if config.get("vcf2phylip") else "species_list")
 print("Species list:", config["species_list"])
 
 

@@ -22,6 +22,13 @@ def discover(tmp_path, files):
     )
 
 
+@pytest.mark.parametrize("name", ["Sample 1", "-sample", "Sample;1"])
+def test_reject_unsafe_sample_ids(tmp_path, name):
+    run = discover(tmp_path, [f"genomes/{name}.fa"])
+    assert run.returncode != 0
+    assert "Invalid sample ID" in run.stdout and name in run.stdout
+
+
 def test_dotted_names_and_existing_reference_link(tmp_path):
     genomes = tmp_path / "input/genomes"
     genomes.mkdir(parents=True)

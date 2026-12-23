@@ -82,4 +82,4 @@ rule phylip_tree_namefix:
         mem_mb=config["processing_mem_mb"],
     threads: config["processing_threads"]
     shell:
-        " workflow/scripts/phylip_tree_namefix.py -i {input.phy} -m {input.map} -o {output} > {log.std} 2>&1; "
+        " workflow/scripts/phylip_tree_namefix.py -i {input.phy:q} -m {input.map:q} -o {output:q} > {log.std:q} 2>&1; "

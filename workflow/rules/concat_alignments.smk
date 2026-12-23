@@ -47,7 +47,7 @@ rule concat_nexus:
         mem_mb=config["processing_mem_mb"],
     threads: config["processing_threads"]
     shell:
-        " workflow/scripts/fasta_convert.py -i {input} -o {output} -f nexus --block {params.block} 1> {log.std} 2>&1; "
+        " workflow/scripts/fasta_convert.py -i {input:q} -o {output:q} -f nexus --block {params.block:q} 1> {log.std:q} 2>&1; "
 
 
 rule concat_stockholm:
@@ -69,7 +69,7 @@ rule concat_stockholm:
         mem_mb=config["processing_mem_mb"],
     threads: config["processing_threads"]
     shell:
-        " workflow/scripts/fasta_convert.py -i {input} -o {output} -f stockholm 1> {log.std} 2>&1 "
+        " workflow/scripts/fasta_convert.py -i {input:q} -o {output:q} -f stockholm 1> {log.std:q} 2>&1 "
 
 
 rule concat_phylip:
@@ -92,4 +92,4 @@ rule concat_phylip:
         mem_mb=config["processing_mem_mb"],
     threads: config["processing_threads"]
     shell:
-        " workflow/scripts/fasta_convert.py -i {input} -o {output.phy} -f phylip 1> {log.std} 2>&1; "
+        " workflow/scripts/fasta_convert.py -i {input:q} -o {output.phy:q} -f phylip 1> {log.std:q} 2>&1; "

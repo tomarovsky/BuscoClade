@@ -22,7 +22,7 @@ rule species_single_copy_ids:  # get single copy ids for each species
         mem_mb=config["processing_mem_mb"],
     threads: config["processing_threads"]
     shell:
-        " ls {input} | grep -P '.fna$' | sed 's/.fna//' > {output} 2> {log.std}; "
+        r"ls -1 -- {input:q} 2> {log.std:q} | grep '\.fna$' | sed 's/\.fna$//' > {output:q}"
 
 
 rule species_multi_copy_ids:  # get multi copy ids for each species
@@ -42,7 +42,7 @@ rule species_multi_copy_ids:  # get multi copy ids for each species
         mem_mb=config["processing_mem_mb"],
     threads: config["processing_threads"]
     shell:
-        " ls {input}/*.fna 2>/dev/null | xargs -I{{}} basename {{}} .fna > {output} 2> {log.std} || touch {output}; "
+        r"ls -1 -- {input:q} 2> {log.std:q} | sed -n 's/\.fna$//p' > {output:q}"
 
 rule common_ids:  # get common IDs for all species given config["gene_blacklist"] and split them into files
     input:
@@ -63,7 +63,7 @@ rule common_ids:  # get common IDs for all species given config["gene_blacklist"
         mem_mb=config["processing_mem_mb"],
     threads: config["processing_threads"]
     shell:
-        " cat {input} | sort | uniq -c | awk '{{if($1=={params.nfiles}){{print $2}}}}' > {output} 2> {log.std}; "
+        " cat {input:q} | sort | uniq -c | awk '{{if($1=={params.nfiles}){{print $2}}}}' > {output:q} 2> {log.std:q}; "
 
 
 rule gene_count_report:  # per-species single-copy counts vs the common set (surfaces gene loss)
@@ -91,11 +91,11 @@ rule gene_count_report:  # per-species single-copy counts vs the common set (sur
     threads: config["processing_threads"]
     shell:
         " workflow/scripts/gene_count_report.py "
-        " --single_copy_dir {params.single_copy_dir} "
-        " --multi_copy_dir {params.multi_copy_dir} "
-        " --common {input.common} "
-        " --output {output} "
-        " 1> {log.std} 2>&1; "
+        " --single_copy_dir {params.single_copy_dir:q} "
+        " --multi_copy_dir {params.multi_copy_dir:q} "
+        " --common {input.common:q} "
+        " --output {output:q} "
+        " 1> {log.std:q} 2>&1; "
 
 
 checkpoint merged_sequences:  # get merged sequences by common IDs
@@ -122,4 +122,4 @@ checkpoint merged_sequences:  # get merged sequences by common IDs
         mem_mb=config["processing_mem_mb"],
     threads: config["processing_threads"]
     shell:
-        " workflow/scripts/merge_common_ids.py -c {input} -s {params.single_copy_files} -o {output} > {log.std} 2>&1; "
+        " workflow/scripts/merge_common_ids.py -c {input:q} -s {params.single_copy_files:q} -o {output:q} > {log.std:q} 2>&1; "

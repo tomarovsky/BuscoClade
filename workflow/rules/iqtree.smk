@@ -10,7 +10,7 @@ rule iqtree:
         iqtree_dir_path / f"{fasta_filename}.model.gz",
         iqtree_dir_path / f"{fasta_filename}.treefile",
     params:
-        options=config["iqtree_params"],
+        options=shlex.split(config["iqtree_params"]),
         outdir=iqtree_dir_path,
         prefix=fasta_filename,
     log:
@@ -27,5 +27,5 @@ rule iqtree:
         mem_mb=config["iqtree_mem_mb"],
     threads: config["iqtree_threads"]
     shell:
-        " mkdir -p {params.outdir}; "
-        " iqtree -nt {threads} -s {input} --prefix {params.outdir}/{params.prefix} {params.options} 1> {log.std} 2>&1; "
+        " mkdir -p {params.outdir:q}; "
+        " iqtree -nt {threads} -s {input:q} --prefix {params.outdir:q}/{params.prefix:q} {params.options:q} 1> {log.std:q} 2>&1; "

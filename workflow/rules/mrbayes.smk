@@ -6,7 +6,7 @@ rule mrbayes:
     params:
         mrbayes_path=config["mrbayes_path"],
         output_dir=mrbayes_dir_path,
-        options=config["mrbayes_params"],
+        options=shlex.split(config["mrbayes_params"]),
     log:
         std=log_dir_path / "mrbayes.log",
         cluster_log=cluster_log_dir_path / "mrbayes.cluster.log",
@@ -19,12 +19,14 @@ rule mrbayes:
         mem_mb=config["mrbayes_mem_mb"],
     threads: config["mrbayes_threads"]
     shell:
-        " mkdir -p {params.output_dir}; "
-        " INPUT=$(readlink -f {input}); "
-        " LOGFILE=$(readlink -f {log.std}); "
-        " ln -sf $INPUT {params.output_dir}/; "
-        " cd {params.output_dir}; "
-        " mpirun -np {threads} {params.mrbayes_path}/mb-mpi $(basename {input}) {params.options} 1> $LOGFILE 2>&1; "
+        r"""
+        mkdir -p {params.output_dir:q}
+        ln -srf {input:q} {params.output_dir:q}/
+        (
+            cd {params.output_dir:q}
+            mpirun -np {threads} {params.mrbayes_path:q}/mb-mpi "$(basename {input:q})" {params.options:q}
+        ) > {log.std:q} 2>&1
+        """
 
 
 rule mrbayes_convert:
@@ -46,4 +48,4 @@ rule mrbayes_convert:
         mem_mb=config["processing_mem_mb"],
     threads: config["processing_threads"]
     shell:
-        " gotree reformat newick -i {input} -f nexus -o {output} > {log.std} 2>&1; "
+        " gotree reformat newick -i {input:q} -f nexus -o {output:q} > {log.std:q} 2>&1; "

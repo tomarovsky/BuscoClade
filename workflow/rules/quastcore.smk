@@ -4,7 +4,7 @@ rule quastcore:
     output:
         quastcore_dir_path / "assembly_stats.csv",
     params:
-        config["quastcore_params"],
+        options=shlex.split(config["quastcore_params"]),
     log:
         std=log_dir_path / "quastcore.log",
         cluster_log=cluster_log_dir_path / "quastcore.cluster.log",
@@ -19,4 +19,4 @@ rule quastcore:
         mem_mb=config["processing_mem_mb"],
     threads: config["processing_threads"]
     shell:
-        " workflow/scripts/quastcore.py -i {input} {params} -o {output} > {log.std} 2>&1; "
+        " workflow/scripts/quastcore.py -i {input:q} {params.options:q} -o {output:q} > {log.std:q} 2>&1; "

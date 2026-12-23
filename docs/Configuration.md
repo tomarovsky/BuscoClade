@@ -25,6 +25,12 @@ the file and pass it with `--configfile` rather than editing it directly.
 
 ## Tool parameters
 
+Tool flags in `*_params` and `busco_options` are split into individual arguments.
+For values containing spaces, use a YAML file rather than a `--config` override
+so Snakemake preserves the inner quotes, e.g. `busco_options: "--offline --config '/data/run 1/settings.ini'"`.
+Shell expansion, pipes and redirections are not evaluated. PHYLIP's two interactive
+parameter strings are passed as menu input instead.
+
 ### BUSCO
 
 | Parameter | Default | Description |

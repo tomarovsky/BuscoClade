@@ -1,3 +1,6 @@
+tree_options = shlex.split(config["tree_visualization_params"])
+
+
 rule iqtree_tree_visualization:
     input:
         iqtree_dir_path / f"{fasta_filename}.treefile",
@@ -7,7 +10,7 @@ rule iqtree_tree_visualization:
         iqtree_dir_path / f"{fasta_filename}.only_tree.svg",
     params:
         prefix=iqtree_dir_path / f"{fasta_filename}",
-        options=config["tree_visualization_params"],
+        options=tree_options,
     log:
         std=log_dir_path / "iqtree_tree_visualization.log",
         cluster_log=cluster_log_dir_path / "iqtree_tree_visualization.cluster.log",
@@ -22,8 +25,8 @@ rule iqtree_tree_visualization:
         mem_mb=config["processing_mem_mb"],
     threads: config["processing_threads"]
     shell:
-        " QT_QPA_PLATFORM=offscreen workflow/scripts/draw_phylotrees.py -i {input} "
-        " -o {params.prefix} {params.options} 1> {log.std} 2>&1; "
+        " QT_QPA_PLATFORM=offscreen workflow/scripts/draw_phylotrees.py -i {input:q} "
+        " -o {params.prefix:q} {params.options:q} 1> {log.std:q} 2>&1; "
 
 
 rule astral_tree_visualization:
@@ -36,7 +39,7 @@ rule astral_tree_visualization:
         astral_dir_path / f"{astral_tree}.tsv",
     params:
         prefix=astral_dir_path / astral_tree,
-        options=config["tree_visualization_params"],
+        options=tree_options,
     log:
         std=log_dir_path / "astral_tree_visualization.log",
         cluster_log=cluster_log_dir_path / "astral_tree_visualization.cluster.log",
@@ -52,10 +55,10 @@ rule astral_tree_visualization:
     threads: config["processing_threads"]
     shell:
         " export QT_QPA_PLATFORM=offscreen; "
-        " workflow/scripts/draw_phylotrees_from_astral.py -i {input.treefile} -o {params.prefix} {params.options} > {log.std} 2>&1; "
-        " workflow/scripts/draw_phylotrees_from_astral_pp.py -i {input.treefile} -o {params.prefix}.pp {params.options} > {log.std} 2>&1; "
-        " workflow/scripts/draw_phylotrees_from_astral_q.py -i {input.treefile} -o {params.prefix}.q {params.options} > {log.std} 2>&1; "
-        " workflow/scripts/astral_metrics.py -i {input.treefile} -o {params.prefix}.tsv {params.options} > {log.std} 2>&1; "
+        " workflow/scripts/draw_phylotrees_from_astral.py -i {input.treefile:q} -o {params.prefix:q} {params.options:q} > {log.std:q} 2>&1; "
+        " workflow/scripts/draw_phylotrees_from_astral_pp.py -i {input.treefile:q} -o {params.prefix:q}.pp {params.options:q} > {log.std:q} 2>&1; "
+        " workflow/scripts/draw_phylotrees_from_astral_q.py -i {input.treefile:q} -o {params.prefix:q}.q {params.options:q} > {log.std:q} 2>&1; "
+        " workflow/scripts/astral_metrics.py -i {input.treefile:q} -o {params.prefix:q}.tsv {params.options:q} > {log.std:q} 2>&1; "
 
 
 rule rapidnj_tree_visualization:
@@ -67,7 +70,7 @@ rule rapidnj_tree_visualization:
         rapidnj_dir_path / f"{fasta_filename}.only_tree.svg",
     params:
         prefix=rapidnj_dir_path / f"{fasta_filename}",
-        options=config["tree_visualization_params"],
+        options=tree_options,
     log:
         std=log_dir_path / "rapidnj_tree_visualization.log",
         cluster_log=cluster_log_dir_path / "rapidnj_tree_visualization.cluster.log",
@@ -82,8 +85,8 @@ rule rapidnj_tree_visualization:
         mem_mb=config["processing_mem_mb"],
     threads: config["processing_threads"]
     shell:
-        " QT_QPA_PLATFORM=offscreen workflow/scripts/draw_phylotrees.py -i {input} "
-        " -o {params.prefix} {params.options} 1> {log.std} 2>&1; "
+        " QT_QPA_PLATFORM=offscreen workflow/scripts/draw_phylotrees.py -i {input:q} "
+        " -o {params.prefix:q} {params.options:q} 1> {log.std:q} 2>&1; "
 
 
 rule phylip_tree_visualization:
@@ -95,7 +98,7 @@ rule phylip_tree_visualization:
         phylip_dir_path / f"{fasta_filename}.only_tree.svg",
     params:
         prefix=phylip_dir_path / f"{fasta_filename}",
-        options=config["tree_visualization_params"],
+        options=tree_options,
     log:
         std=log_dir_path / "phylip_tree_visualization.log",
         cluster_log=cluster_log_dir_path / "phylip_tree_visualization.cluster.log",
@@ -110,8 +113,8 @@ rule phylip_tree_visualization:
         mem_mb=config["processing_mem_mb"],
     threads: config["processing_threads"]
     shell:
-        " QT_QPA_PLATFORM=offscreen workflow/scripts/draw_phylotrees.py -i {input} --normalize-support "
-        " -o {params.prefix} {params.options} 1> {log.std} 2>&1; "
+        " QT_QPA_PLATFORM=offscreen workflow/scripts/draw_phylotrees.py -i {input:q} --normalize-support "
+        " -o {params.prefix:q} {params.options:q} 1> {log.std:q} 2>&1; "
 
 
 rule raxml_tree_visualization:
@@ -123,7 +126,7 @@ rule raxml_tree_visualization:
         raxml_dir_path / f"{fasta_filename}.only_tree.svg"
     params:
         prefix=raxml_dir_path / f"{fasta_filename}",
-        options=config["tree_visualization_params"],
+        options=tree_options,
     log:
         std=log_dir_path / "raxml_tree_visualization.log",
         cluster_log=cluster_log_dir_path / "raxml_tree_visualization.cluster.log",
@@ -138,8 +141,8 @@ rule raxml_tree_visualization:
         mem_mb=config["processing_mem_mb"],
     threads: config["processing_threads"],
     shell:
-        "QT_QPA_PLATFORM=offscreen workflow/scripts/draw_phylotrees.py -i {input} "
-        "-o {params.prefix} {params.options} 1> {log.std} 2>&1; "
+        "QT_QPA_PLATFORM=offscreen workflow/scripts/draw_phylotrees.py -i {input:q} "
+        "-o {params.prefix:q} {params.options:q} 1> {log.std:q} 2>&1; "
 
 
 rule species_ids_plot:
@@ -162,8 +165,8 @@ rule species_ids_plot:
         mem_mb=config["processing_mem_mb"],
     threads: config["processing_threads"]
     shell:
-        " workflow/scripts/unique_ids_plot.py --single_copy_ids_files {input.single_copy_ids} --multi_copy_ids_files {input.multi_copy_ids}"
-        " --outplot {output} > {log.std} 2>&1 "
+        " workflow/scripts/unique_ids_plot.py --single_copy_ids_files {input.single_copy_ids:q} --multi_copy_ids_files {input.multi_copy_ids:q}"
+        " --outplot {output:q} > {log.std:q} 2>&1 "
 
 
 rule busco_summaries_to_tsv:
@@ -183,7 +186,7 @@ rule busco_summaries_to_tsv:
         mem_mb=config["processing_mem_mb"],
     threads: config["processing_threads"]
     shell:
-        " workflow/scripts/busco_summaries_to_tsv.py -i {input} -o {output} > {log.std} 2>&1; "
+        " workflow/scripts/busco_summaries_to_tsv.py -i {input:q} -o {output:q} > {log.std:q} 2>&1; "
 
 
 rule busco_histogram:
@@ -207,4 +210,4 @@ rule busco_histogram:
         mem_mb=config["processing_mem_mb"],
     threads: config["processing_threads"]
     shell:
-        " workflow/scripts/busco_histogram.py -i {input} -o {output} -c '{params.colors}' > {log.std} 2>&1; "
+        " workflow/scripts/busco_histogram.py -i {input:q} -o {output:q} -c {params.colors:q} > {log.std:q} 2>&1; "

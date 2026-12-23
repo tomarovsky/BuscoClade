@@ -15,7 +15,7 @@ rule busco_metaeuk:
     params:
         mode=config["busco_mode"],
         busco_dataset_path=config["busco_dataset_path"],
-        busco_options=config["busco_options"],
+        busco_options=shlex.split(config["busco_options"]),
         output_prefix="{species}",
     log:
         std=(log_dir_path / "busco.{species}.log").resolve(),
@@ -32,14 +32,14 @@ rule busco_metaeuk:
         mem_mb=config["busco_mem_mb"],
     threads: config["busco_threads"]
     shell:
-        " mkdir -p {output.busco_outdir}; cd {output.busco_outdir}; "
-        " busco --metaeuk -m {params.mode} -i {input} -c {threads} -l {params.busco_dataset_path} "
-        " -o {params.output_prefix} {params.busco_options} 1> {log.busco_log} 2>&1; "
-        " mv {params.output_prefix}/* ./; "
-        " rm -r {params.output_prefix}/; "
+        " mkdir -p {output.busco_outdir:q}; cd {output.busco_outdir:q}; "
+        " busco --metaeuk -m {params.mode:q} -i {input:q} -c {threads} -l {params.busco_dataset_path:q} "
+        " -o {params.output_prefix:q} {params.busco_options:q} 1> {log.busco_log:q} 2>&1; "
+        " mv {params.output_prefix:q}/* ./; "
+        " rm -r {params.output_prefix:q}/; "
         " rm -r busco_sequences/; "
         " mv run*/* ./; "
         " rm -r run*; "
-        " mv full_table.tsv full_table_{params.output_prefix}.tsv; "
-        " mv missing_busco_list.tsv missing_busco_list_{params.output_prefix}.tsv; "
-        " mv short_summary.txt short_summary_{params.output_prefix}.txt; "
+        " mv full_table.tsv full_table_{params.output_prefix:q}.tsv; "
+        " mv missing_busco_list.tsv missing_busco_list_{params.output_prefix:q}.tsv; "
+        " mv short_summary.txt short_summary_{params.output_prefix:q}.txt; "
