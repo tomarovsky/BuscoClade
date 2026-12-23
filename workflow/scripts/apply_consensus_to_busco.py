@@ -151,8 +151,7 @@ def process_busco_gene(busco_id: str, single_copy_busco_sequences: Path,
 
     records = list(SeqIO.parse(fna_file, "fasta"))
     if not records:
-        print(f"  WARNING: empty FNA for {busco_id}, skipping.")
-        return
+        raise ValueError(f"Empty FNA: {fna_file}")
 
     new_fna_records = []
     new_faa_records = []
@@ -270,12 +269,13 @@ def main():
                 initial_index=initial_index,
             )
         except Exception as e:
-            print(f"  ERROR: {e}")
+            print(f"  ERROR: {busco_id}: {e}")
             errors += 1
-            continue
 
     fasta.close()
     print(f"\nDone. {len(busco_ids) - errors} succeeded, {errors} failed.")
+    if errors:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

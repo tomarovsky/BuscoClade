@@ -66,6 +66,39 @@ def test_resolve_vcf_sample_sites_only_returns_none(tmp_path):
 # SNP loading
 # ---------------------------------------------------------------------------
 
+def test_load_vcf_snps_rejects_unknown_contig(tmp_path):
+    with _make_vcf(tmp_path, VCF_HEADER, VCF_RECORDS) as vcf:
+        with pytest.raises(ValueError, match="contig"):
+            avb.load_vcf_snps(vcf, "1", 1, 3, "SAMPLE1", iupac=False)
+
+
+@pytest.mark.parametrize("corrupt", [False, True])
+def test_load_vcf_snps_rejects_unusable_index(tmp_path, corrupt):
+    _make_vcf(tmp_path, VCF_HEADER, VCF_RECORDS).close()
+    index = tmp_path / "s.vcf.gz.tbi"
+    if corrupt:
+        index.write_bytes(b"invalid index")
+    else:
+        index.unlink()
+    with pysam.VariantFile(str(tmp_path / "s.vcf.gz")) as vcf:
+        with pytest.raises(ValueError, match="index"):
+            avb.load_vcf_snps(vcf, "chr1", 1, 3, "SAMPLE1", iupac=False)
+
+
+@pytest.mark.parametrize("chrom", ["chr1", "chr2"])
+def test_empty_region_preserves_reference(tmp_path, chrom):
+    header = VCF_HEADER.replace("#CHROM", "##contig=<ID=chr2,length=1000>\n#CHROM")
+    output = tmp_path / "output"
+    output.mkdir()
+    reference = f">gene|{chrom}:0-2|+\nATG\n"
+    (tmp_path / "gene.fna").write_text(reference)
+    (tmp_path / "gene.gff").touch()
+    with _make_vcf(tmp_path, header, VCF_RECORDS) as vcf:
+        avb.process_busco_gene("gene", tmp_path, output, vcf, "SAMPLE1", False,
+                               {}, {("gene", chrom): [(1, 3)]})
+    assert (output / "gene.fna").read_text() == reference
+
+
 def test_load_vcf_snps_non_iupac_uses_alt_allele(tmp_path):
     vcf = _make_vcf(tmp_path, VCF_HEADER, VCF_RECORDS)
     snps = avb.load_vcf_snps(vcf, "chr1", 1, 30, "SAMPLE1", iupac=False)

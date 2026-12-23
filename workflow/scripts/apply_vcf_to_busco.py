@@ -30,7 +30,7 @@ Notes:
     - Without --iupac or --random-het, the ALT allele is used for homozygous alt and het
       calls (matching GATK FastaAlternateReferenceMaker default behaviour).
     - GFF files are copied unchanged (SNP-only: coordinates never shift).
-    - The VCF must be bgzipped and tabix-indexed, or a plain .vcf (slower).
+    - The VCF must be bgzipped and indexed. Contig names must match the reference.
     - CDS structure is resolved from MetaEuk GFF files (rerun_results preferred,
       initial_results as fallback). The correct exons are identified by matching
       (Target_ID, chrom) and filtering to the gene's genomic range from the FNA
@@ -89,12 +89,7 @@ def load_vcf_snps(vcf: pysam.VariantFile, chrom: str, start1: int, end1: int,
     Returns dict {pos1 (int): base (str)}.
     """
     snps = {}
-    try:
-        region_iter = vcf.fetch(chrom, start1 - 1, end1)
-    except ValueError:
-        return snps
-
-    for rec in region_iter:
+    for rec in vcf.fetch(chrom, start1 - 1, end1):
         if len(rec.ref) != 1:
             continue
         alts = rec.alts
@@ -157,8 +152,7 @@ def process_busco_gene(busco_id: str, single_copy_busco_sequences: Path, output_
 
     records = list(SeqIO.parse(fna_file, "fasta"))
     if not records:
-        print(f"  WARNING: empty FNA for {busco_id}, skipping.")
-        return
+        raise ValueError(f"Empty FNA: {fna_file}")
 
     new_fna_records = []
     new_faa_records = []
@@ -235,7 +229,7 @@ def main():
     )
     parser.add_argument(
         "--vcf", required=True,
-        help="VCF file (bgzipped + tabix-indexed preferred)"
+        help="BGZF-compressed VCF with a readable index"
     )
     parser.add_argument(
         "--sample", default=None,
@@ -280,6 +274,8 @@ def main():
         vcf = pysam.VariantFile(args.vcf)
     except Exception as e:
         sys.exit(f"ERROR: Cannot open VCF {args.vcf}: {e}")
+    if vcf.index is None:
+        sys.exit(f"ERROR: Missing or unreadable VCF index for {args.vcf}")
     sample_name = resolve_vcf_sample(vcf, args.sample)
 
     busco_ids = sorted(p.stem for p in single_copy_busco_sequences.glob("*.gff"))
@@ -308,12 +304,13 @@ def main():
                 rng=rng,
             )
         except Exception as e:
-            print(f"  ERROR: {e}")
+            print(f"  ERROR: {busco_id}: {e}")
             errors += 1
-            continue
 
     vcf.close()
     print(f"\nDone. {len(busco_ids) - errors} succeeded, {errors} failed.")
+    if errors:
+        sys.exit(1)
 
 
 if __name__ == "__main__":
