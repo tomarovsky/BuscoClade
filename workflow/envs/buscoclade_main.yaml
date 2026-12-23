@@ -28,5 +28,6 @@ dependencies:
   - ete3
   - legacy-cgi
   - pytest
+  - pip
   - pip:
       - supervenn
