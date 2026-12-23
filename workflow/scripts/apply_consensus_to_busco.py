@@ -178,7 +178,7 @@ def process_busco_gene(busco_id: str, single_copy_busco_sequences: Path,
         if len(new_seq) != ref_len:
             # Coordinate-identity is assumed; a mismatch means the consensus
             # genome is not a pure-substitution copy of the reference. The
-            # gap-aware insertion step would drop such a gene anyway.
+            # gap-aware insertion step rejects mismatched lengths.
             print(
                 f"  WARNING: {busco_id} length mismatch vs reference "
                 f"(reference {ref_len}, consensus {len(new_seq)}); "

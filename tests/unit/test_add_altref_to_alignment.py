@@ -6,6 +6,8 @@ reconstruction is substitution-only, so ungapped lengths match).
 """
 from pathlib import Path
 
+import pytest
+
 import add_altref_to_alignment as aa
 
 
@@ -97,32 +99,27 @@ def test_add_altref_sequences_inserts_with_ref_gap_pattern(tmp_path):
     assert extended["sp2"] == "AACGTA"
 
 
-def test_add_altref_sequences_skips_length_mismatch(tmp_path):
-    busco = tmp_path / "busco"
-    # ungapped ref length is 4, but the AltRef gene is length 5 -> skipped.
-    _make_altref_gene(busco, "S1.ref1.AltRef", "geneX", "AAGGT")
-    raw_aln = {"ref1": "A-CGT-"}
+@pytest.mark.parametrize("raw, gene, error", [
+    ({"ref": "A-CGT-"}, ">g\nAAGGT\n", "Length mismatch"),
+    ({"sp2": "ACGT"}, None, "Missing reference"),
+    ({"ref": "ACGT"}, None, "Missing gene"),
+    ({"ref": "ACGT"}, "", "one sequence"),
+    ({"ref": "ACGT"}, ">g\nACGT\n>h\nACGT\n", "one sequence"),
+    ({"ref": "ACGT", "sample": "AAAA"}, None, "Duplicate"),
+    ({"ref": "ACGT", "sp2": "AAA"}, None, "length"),
+])
+def test_reject_incomplete_insertion(tmp_path, raw, gene, error):
+    if gene is not None:
+        _make_altref_gene(tmp_path, "sample", "geneX", "").write_text(gene)
+    with pytest.raises(ValueError, match=error):
+        aa.add_altref_sequences(raw, tmp_path, {"ref": ["sample"]}, "geneX.merged")
 
-    extended = aa.add_altref_sequences(
-        raw_aln=raw_aln,
-        busco_dir=busco,
-        ref_to_altrefs={"ref1": ["S1.ref1.AltRef"]},
-        gene_id="geneX.merged",
-    )
-    assert "S1.ref1.AltRef" not in extended
 
-
-def test_add_altref_sequences_skips_missing_reference(tmp_path):
-    busco = tmp_path / "busco"
-    busco.mkdir()
-    raw_aln = {"sp2": "ACGT"}
-    extended = aa.add_altref_sequences(
-        raw_aln=raw_aln,
-        busco_dir=busco,
-        ref_to_altrefs={"refMissing": ["S1.refMissing.AltRef"]},
-        gene_id="geneX.merged",
-    )
-    assert extended == {"sp2": "ACGT"}
+def test_read_fasta_rejects_duplicate_ids(tmp_path):
+    path = tmp_path / "raw.fna"
+    path.write_text(">ref\nAAA\n>ref annotation\nCCC\n")
+    with pytest.raises(ValueError, match="Duplicate.*ref"):
+        aa.read_fasta(path)
 
 
 # ---------------------------------------------------------------------------

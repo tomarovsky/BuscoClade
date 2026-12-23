@@ -70,9 +70,13 @@ step. For each reference present in the alignment it:
 5. Matches the case (upper / lower) of the inserted sequence to the alignment convention.
 6. Removes the reference sequence from the output if `reconstruct_refs_as_species: False`.
 
-Within the pipeline, every gene in the alignment is guaranteed to exist for
-every reconstructed sample — this is ensured by `common_ids`, which is built
-from the intersection of genes present across all species.
+`common_ids` selects genes shared by all samples. Gap-aware insertion stops if a
+reference or reconstructed gene is missing, an ID is duplicated, or a reconstructed
+sequence does not match the ungapped reference length.
+
+Before concatenation, each non-empty alignment must contain exactly one sequence
+per expected sample, all of the same positive length. Empty files are skipped,
+but concatenation fails if no non-empty alignment remains.
 
 ### When to use this option
 

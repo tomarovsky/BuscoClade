@@ -24,8 +24,7 @@ For each reference species present in the raw alignment:
           <busco_dir>/<altref_species>/busco_sequences/
           single_copy_busco_sequences/<gene_id>.fna
        b. Verify that its ungapped length equals the ungapped length of the
-          reference in the alignment.  Warn and skip if they differ (this
-          should not happen under normal pipeline conditions).
+          reference in the alignment. Stop if they differ.
        c. Insert gaps at the same positions as the reference → the resulting
           aligned AltRef sequence has the same total length as every other
           sequence in the alignment.
@@ -83,6 +82,8 @@ def read_fasta(path: Path) -> dict[str, str]:
                 if current_id is not None:
                     sequences[current_id] = "".join(parts)
                 current_id = line[1:].split()[0]
+                if current_id in sequences:
+                    raise ValueError(f"{path}: Duplicate ID {current_id}")
                 parts = []
             elif current_id is not None:
                 parts.append(line)
@@ -184,10 +185,12 @@ def add_altref_sequences(
       - Loads each AltRef's unaligned gene, validates its length, inserts gaps,
         and appends it to the output alignment.
 
-    Missing AltRef gene files are logged as warnings and skipped — the
-    alignment is still written so the pipeline does not fail hard.
+    Reject incomplete insertions before writing a partial alignment.
     """
-    aln_length = len(next(iter(raw_aln.values())))  # all seqs must be the same length
+    lengths = {len(seq) for seq in raw_aln.values()}
+    if len(lengths) != 1 or 0 in lengths:
+        raise ValueError(f"{gene_id}: invalid sequence lengths {sorted(lengths)}")
+    aln_length = lengths.pop()
     extended = dict(raw_aln)  # will be mutated below
 
     for ref_prefix, altref_species_list in ref_to_altrefs.items():
@@ -197,14 +200,7 @@ def add_altref_sequences(
             None,
         )
         if ref_key is None:
-            log.warning(
-                "Reference '%s' not found in raw alignment for gene '%s'. "
-                "Skipping AltRef species: %s.",
-                ref_prefix,
-                gene_id,
-                altref_species_list,
-            )
-            continue
+            raise ValueError(f"{gene_id}: Missing reference {ref_prefix}")
 
         aligned_ref = raw_aln[ref_key]
         gap_positions = get_gap_positions(aligned_ref)
@@ -220,38 +216,22 @@ def add_altref_sequences(
 
         # --- Process each AltRef species ---
         for altref_species in altref_species_list:
+            if altref_species in extended:
+                raise ValueError(f"{gene_id}: Duplicate ID {altref_species}")
             gene_file = find_altref_gene_file(busco_dir, altref_species, gene_id)
-
             if gene_file is None:
-                log.warning(
-                    "Gene file not found for AltRef species '%s', gene '%s'. "
-                    "This gene may be missing or fragmentary in the VCF-reconstructed set. "
-                    "Skipping.",
-                    altref_species,
-                    gene_id,
-                )
-                continue
+                raise ValueError(f"{gene_id}: Missing gene file for {altref_species}")
 
             altref_seqs = read_fasta(gene_file)
-            if not altref_seqs:
-                log.warning("Empty FASTA for AltRef species '%s', gene '%s'. Skipping.", altref_species, gene_id)
-                continue
-
-            # take the first (and normally only) sequence
+            if len(altref_seqs) != 1:
+                raise ValueError(f"{gene_file}: expected exactly one sequence")
             altref_seq = next(iter(altref_seqs.values())).replace("-", "")
 
-            if len(altref_seq) != ungapped_ref_len:
-                log.warning(
-                    "Length mismatch for AltRef species '%s', gene '%s': "
-                    "expected ungapped length %d (from ref '%s'), got %d. "
-                    "Skipping — this species will be absent from the alignment.",
-                    altref_species,
-                    gene_id,
-                    ungapped_ref_len,
-                    ref_prefix,
-                    len(altref_seq),
+            if not altref_seq or len(altref_seq) != ungapped_ref_len:
+                raise ValueError(
+                    f"{gene_id}: Length mismatch for {altref_species}: expected ungapped "
+                    f"length {ungapped_ref_len} from {ref_prefix}, got {len(altref_seq)}"
                 )
-                continue
 
             aligned_altref = insert_gaps(altref_seq, gap_positions, aln_length)
 

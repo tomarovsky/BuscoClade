@@ -5,6 +5,8 @@ if config.get("vcf2phylip") != True:
             lambda w: expand_fna_from_merged_sequences(w, filtered_alignments_dir_path / "fna" / "{N}.fna", busco_blacklist=busco_blacklist),
         output:
             concat_alignments_dir_path / fasta_filename,
+        params:
+            species=config["species_list"],
         log:
             std=log_dir_path / "concat_fasta.log",
             cluster_log=cluster_log_dir_path / "concat_fasta.cluster.log",
@@ -20,7 +22,7 @@ if config.get("vcf2phylip") != True:
         threads: config["processing_threads"]
         shell:
             """
-            workflow/scripts/concat_fasta.py -i {input} -o {output} 1> {log.std} 2>&1
+            workflow/scripts/concat_fasta.py -i {input:q} -o {output:q} --species {params.species:q} 1> {log.std:q} 2>&1
             """
 
 
