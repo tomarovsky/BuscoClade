@@ -118,57 +118,68 @@ def get_toplevel_fasta_files(directory: Path) -> list[Path]:
     return files
 
 
-def get_reconstruct_map(root: Path) -> dict:
+def discover_busco_inputs(root: Path, genome_dir: Path):
     """
-    Scans reconstruct/ subdirectories and returns a mapping of reconstructed
-    species names to their reconstruction source, reference FASTA, and reference
-    prefix. Each subdir holds one reference FASTA at its top level plus optional
-    vcf/ and fasta/ subdirectories:
+    Index assemblies, references and reconstructed samples by their output IDs.
+    Each reconstruction directory holds one reference plus optional samples:
 
         <subdir>/reference.fasta          -> reference (BUSCO run once on it)
         <subdir>/vcf/<sample>.vcf.gz      -> "{sample}.{ref_prefix}.AltRef"    (source: vcf)
         <subdir>/fasta/<sample>.fasta     -> "{sample}.{ref_prefix}.Consensus" (source: consensus)
     """
-    mapping = {}
+    mapping, references, genomes = {}, {}, {}
+    sources = {}
 
-    if not root.exists():
-        return mapping
+    def register(name, path):
+        if name in sources:
+            raise ValueError(f"Conflicting ID '{name}': {sources[name]} and {path}")
+        sources[name] = path
 
-    for subdir in sorted(root.iterdir()):
+    for subdir in sorted(root.glob("*")):
         if not subdir.is_dir():
             continue
 
-        ref_files = get_toplevel_fasta_files(subdir)
-        if not ref_files:
+        vcfs = sorted((subdir / "vcf").glob("*.vcf.gz"))
+        consensus = get_fasta_files(subdir / "fasta")
+        if not vcfs and not consensus:
             continue
-        ref_file = ref_files[0]
-        ref_prefix = get_fasta_stem(ref_file)
+        refs = get_toplevel_fasta_files(subdir)
+        if len(refs) != 1:
+            raise ValueError(
+                f"Expected one reference FASTA in {subdir} for {(vcfs or consensus)[0]}, "
+                f"found {len(refs)}: {', '.join(map(str, refs))}"
+            )
+        ref = refs[0]
+        prefix = get_fasta_stem(ref)
+        register(prefix, ref)
+        references[prefix] = ref
 
-        vcf_subdir = subdir / "vcf"
-        if vcf_subdir.is_dir():
-            for vcf_file in sorted(vcf_subdir.glob("*.vcf.gz")):
-                sample = vcf_file.stem.split(".")[0]
-                mapping[f"{sample}.{ref_prefix}.AltRef"] = {
-                    "source": "vcf",
-                    "sample": sample,
-                    "reference": ref_file,
-                    "ref_prefix": ref_prefix,
-                    "vcf": vcf_file,
-                }
+        for path in vcfs:
+            sample = path.name.removesuffix(".vcf.gz")
+            name = f"{sample}.{prefix}.AltRef"
+            register(name, path)
+            mapping[name] = {"source": "vcf", "sample": sample, "ref_prefix": prefix, "vcf": path}
 
-        fasta_subdir = subdir / "fasta"
-        if fasta_subdir.is_dir():
-            for consensus_file in get_fasta_files(fasta_subdir):
-                sample = get_fasta_stem(consensus_file)
-                mapping[f"{sample}.{ref_prefix}.Consensus"] = {
-                    "source": "consensus",
-                    "sample": sample,
-                    "reference": ref_file,
-                    "ref_prefix": ref_prefix,
-                    "consensus_fasta": consensus_file,
-                }
+        for path in consensus:
+            name = f"{get_fasta_stem(path)}.{prefix}.Consensus"
+            register(name, path)
+            mapping[name] = {"source": "consensus", "ref_prefix": prefix, "consensus_fasta": path}
 
-    return mapping
+    for path in get_fasta_files(genome_dir):
+        name = get_fasta_stem(path)
+        ref = references.get(name)
+        # A previous run may already have linked this exact reference.
+        if ref and path == genome_dir / ref.name and path.is_symlink() and path.samefile(ref):
+            continue
+        register(name, path)
+        genomes[name] = path
+
+    return mapping, references, genomes
+
+
+def species_pattern(names):
+    """Match literal sample IDs in Snakemake wildcard constraints."""
+    return "|".join(map(re.escape, names)) or "^$"
 
 
 def get_species_list(reconstructed: list, genome_species: list, refs: list) -> list:
@@ -221,7 +232,7 @@ def expand_fna_from_merged_sequences(wildcards, template, busco_blacklist=None):
     return expand(str(template), N=N)
 
 
-def get_genome_file(wildcards) -> Path:
+def get_genome_file(species: str) -> Path:
     """
     Returns the genome FASTA path for a given species wildcard.
     - Reconstructed species (VCF- or consensus-derived) are not allowed here —
@@ -229,26 +240,19 @@ def get_genome_file(wildcards) -> Path:
     - Reference genomes from reconstruct/ are expected as symlinks in genomes/.
     - Regular genome assemblies are looked up directly in genomes/.
     """
-    if wildcards.species in reconstruct_map:
-        raise ValueError(
-            f"get_genome_file called for reconstructed species '{wildcards.species}' — "
-            "BUSCO should not be run directly on reconstructed species."
-        )
-
-    if wildcards.species in reconstructed_refs:
-        return genome_dir_path / ref_link_name[wildcards.species]
-
-    for f in get_fasta_files(genome_dir_path):
-        if get_fasta_stem(f) == wildcards.species:
-            return f
-
-    raise ValueError(f"No genome file found for species '{wildcards.species}' in {genome_dir_path}")
+    if species in reconstruct_map:
+        raise ValueError(f"BUSCO cannot run directly on reconstructed species '{species}'")
+    if species in ref_link_source:
+        return genome_dir_path / ref_link_source[species].name
+    if species in genome_files:
+        return genome_files[species]
+    raise ValueError(f"No genome file found for species '{species}' in {genome_dir_path}")
 
 
 def get_all_genome_files() -> list[Path]:
     """Returns genome files for all non-reconstructed species in species_list."""
     return [
-        get_genome_file(type("W", (), {"species": s})())
+        get_genome_file(s)
         for s in config["species_list"]
         if s not in reconstruct_map
     ]
@@ -341,9 +345,12 @@ def get_busco_outputs() -> list:
 # reconstruct_map holds both reconstruction sources under one reference:
 #   source == "vcf"       -> reconstructed via apply_vcf_to_busco (SNPs from a VCF)
 #   source == "consensus" -> reconstructed via apply_consensus_to_busco (already-built FASTA)
-reconstruct_map      = get_reconstruct_map(reconstruct_dir_path)
-reconstructed_species = list(reconstruct_map.keys())
-reconstructed_refs   = sorted({v["ref_prefix"] for v in reconstruct_map.values()})
+if config.get("vcf2phylip"):
+    reconstruct_map, ref_link_source, genome_files = {}, {}, {}
+else:
+    reconstruct_map, ref_link_source, genome_files = discover_busco_inputs(reconstruct_dir_path, genome_dir_path)
+reconstructed_species = list(reconstruct_map)
+reconstructed_refs   = sorted(ref_link_source)
 vcf_species          = [s for s, v in reconstruct_map.items() if v["source"] == "vcf"]
 consensus_species    = [s for s, v in reconstruct_map.items() if v["source"] == "consensus"]
 
@@ -359,16 +366,10 @@ for _sp, _info in reconstruct_map.items():
 # extension, including .gz) so BUSCO treats it exactly like a native genome assembly.
 # Naming the link "{ref_prefix}.fasta" for a gzipped reference would hand BUSCO gzip
 # bytes under a .fasta name and crash it.
-ref_link_source = {}
-for _info in reconstruct_map.values():
-    ref_link_source.setdefault(_info["ref_prefix"], _info["reference"])
-ref_link_name = {rp: src.name for rp, src in ref_link_source.items()}
 ref_link_source_by_basename = {src.name: src for src in ref_link_source.values()}
 ref_link_basenames = sorted(ref_link_source_by_basename)
 
-genome_species = sorted(
-    {get_fasta_stem(f) for f in get_fasta_files(genome_dir_path)} - set(reconstructed_refs)
-)
+genome_species = sorted(genome_files)
 
 # ---- Species list ----
 if "species_list" not in config:

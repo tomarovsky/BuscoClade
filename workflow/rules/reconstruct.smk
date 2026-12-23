@@ -42,7 +42,7 @@ rule prepare_reconstruct_consensus:
     """Normalizes a consensus genome to a plain, faidx-indexed FASTA in results/
     (input/ is read-only, so the .fai cannot be written next to the source)."""
     wildcard_constraints:
-        species="|".join(consensus_species) if consensus_species else "^$"
+        species=species_pattern(consensus_species)
     input:
         lambda wc: reconstruct_map[wc.species]["consensus_fasta"],
     output:
@@ -71,7 +71,7 @@ rule prepare_reconstruct_consensus:
 
 rule apply_vcf_to_busco:
     wildcard_constraints:
-        species="|".join(vcf_species) if vcf_species else "^$"
+        species=species_pattern(vcf_species)
     input:
         single_copy_busco_sequences=lambda wc: expand(
             rules.busco_metaeuk.output.single_copy_busco_sequences,
@@ -126,7 +126,7 @@ rule apply_vcf_to_busco:
 
 rule apply_consensus_to_busco:
     wildcard_constraints:
-        species="|".join(consensus_species) if consensus_species else "^$"
+        species=species_pattern(consensus_species)
     input:
         single_copy_busco_sequences=lambda wc: expand(
             rules.busco_metaeuk.output.single_copy_busco_sequences,

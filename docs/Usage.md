@@ -84,6 +84,12 @@ or both. Because the reference file name becomes `{ref_prefix}` in every
 sample name, name it deliberately (e.g. `species_1.fasta` rather than
 `reference.species_1.fasta`) for concise tree labels.
 
+Only the `.vcf.gz` suffix is removed. For example, `Sample.1.vcf.gz` and
+`Sample.2.vcf.gz` remain distinct. The sample name must match the VCF header.
+Each directory containing samples must have exactly one reference FASTA.
+Reference prefixes, assembly names and final reconstructed IDs must be unique
+across the run. A matching reference symlink from an earlier run is reused.
+
 BUSCO is run once on the reference genome in each subdirectory. The resulting
 `single_copy_busco_sequences/` and `metaeuk_output/` are then reused to produce
 per-sample ortholog sequences for both sources.

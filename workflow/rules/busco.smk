@@ -1,11 +1,11 @@
 rule busco_metaeuk:
     wildcard_constraints:
-        species="|".join(
+        species=species_pattern(
             [s for s in config["species_list"] if s not in reconstruct_map]
             + reconstructed_refs
         )
     input:
-        get_genome_file,
+        lambda wc: get_genome_file(wc.species),
     output:
         busco_outdir=directory(busco_dir_path / "{species}"),
         metaeuk_output=directory(busco_dir_path / "{species}/metaeuk_output"),
