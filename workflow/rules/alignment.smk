@@ -117,7 +117,7 @@ if config["alignment"] == "muscle":
             mem_mb=config["muscle_mem_mb"],
         threads: config["muscle_threads"]
         shell:
-            " muscle -in {input} -out {output} {params.options} > {log.std} 2>&1; "
+            "muscle -align {input:q} -output {output:q} -threads {threads} {params.options} > {log.std:q} 2>&1"
 
 
 # ---- Gap-aware reconstructed-sequence insertion ----
