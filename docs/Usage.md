@@ -96,10 +96,10 @@ per-sample ortholog sequences for both sources.
 
 ### Multi-sample VCF via vcf2phylip (optional)
 
-As an alternative to the BUSCO-based pipeline, a concatenated phylip alignment
-can be built directly from a multi-sample VCF using `vcf2phylip.py`, bypassing
-BUSCO and sequence alignment entirely. When `vcf2phylip: True` is set, only
-this route is executed.
+With `vcf2phylip: True`, the workflow builds a FASTA alignment directly from a
+multi-sample VCF, bypassing BUSCO and sequence alignment. The converter requires
+called genotypes in at least four samples per site, or in all samples if the VCF
+contains fewer than four. The default output is `results/concat_alignments/concat_alignment.fna`.
 
 Place exactly one multi-sample `.vcf.gz` file into `input/vcf2phylip/` and
 enable the option in the config:
