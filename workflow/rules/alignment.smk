@@ -146,12 +146,14 @@ if config["alignment"] == "muscle":
 # ---- Gap-aware reconstructed-sequence insertion ----
 # Active only when altref_gapaware_insertion: True and there are reconstructed species.
 # Reads raw alignment (refs + non-reconstructed species), inserts each reconstructed
-# sequence by copying gap positions from its corresponding ref, then optionally removes
-# ref sequences if reconstruct_refs_as_species: False.
+# sequence by copying gap positions from its corresponding ref, then removes
+# references used only as gap templates.
 
 if reconstruct_gapaware and reconstruct_map:
 
     import json as _json
+
+    _keep_refs = sorted(ref_to_reconstructed.keys() & set(config["species_list"]))
 
     rule add_altref_to_alignment:
         input:
@@ -168,7 +170,7 @@ if reconstruct_gapaware and reconstruct_map:
             aligner=config["alignment"],
             busco_dir=str(busco_dir_path),
             ref_to_altrefs=_json.dumps(ref_to_reconstructed),
-            keep_refs="--keep_refs" if config.get("reconstruct_refs_as_species") else "",
+            keep_refs=["--keep_refs", *_keep_refs] if _keep_refs else [],
         log:
             std=log_dir_path / "add_altref_to_alignment.{N}.log",
             cluster_log=cluster_log_dir_path / "add_altref_to_alignment.{N}.cluster.log",
@@ -188,10 +190,10 @@ if reconstruct_gapaware and reconstruct_map:
             "     exit 0; "
             " fi; "
             " workflow/scripts/add_altref_to_alignment.py "
-            " --raw_aln {input.raw_aln} "
-            " --busco_dir {params.busco_dir} "
-            " --ref_to_altrefs '{params.ref_to_altrefs}' "
-            " --gene_id {wildcards.N} "
-            " {params.keep_refs} "
-            " --output {output} "
-            " 1> {log.std} 2>&1; "
+            " --raw_aln {input.raw_aln:q} "
+            " --busco_dir {params.busco_dir:q} "
+            " --ref_to_altrefs {params.ref_to_altrefs:q} "
+            " --gene_id {wildcards.N:q} "
+            " {params.keep_refs:q} "
+            " --output {output:q} "
+            " 1> {log.std:q} 2>&1; "

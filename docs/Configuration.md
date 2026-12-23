@@ -47,7 +47,8 @@ directories. See [[Usage#reconstructed-samples-against-a-reference-genome]].
 | `apply_vcf_iupac` | `False` | (VCF source only) Encode heterozygous SNPs as IUPAC ambiguity codes (equivalent to GATK `--use-iupac-sample`); if `False`, ALT allele is used for het/hom-alt calls |
 | `apply_vcf_random_het` | `False` | (VCF source only) Resolve each genotype by drawing one called allele at random, so heterozygous sites collapse to a single REF or ALT base. Mutually exclusive with `apply_vcf_iupac` |
 | `apply_vcf_seed` | `0` | Random seed used by `apply_vcf_random_het` so the draws are reproducible across reruns |
-| `reconstruct_refs_as_species` | `False` | Include each reference genome itself as a sample in the output phylogeny |
+| `reconstruct_refs_as_species` | `False` | Include each reference genome in the output phylogeny when samples are detected automatically. |
+| `species_list` | Not set | Explicit list of final BUSCO sample IDs, including any references to retain. Overrides `reconstruct_refs_as_species`. Not supported with `vcf2phylip: True`. |
 | `altref_gapaware_insertion` | `False` | Insert reconstructed sequences into alignments using gap positions of the corresponding reference instead of re-aligning; recommended when working with many reconstructed samples; see [[Advanced-Usage#gap-aware-insertion-of-reconstructed-sequences]] |
 
 ### Alignment

@@ -29,8 +29,7 @@ For each reference species present in the raw alignment:
           aligned AltRef sequence has the same total length as every other
           sequence in the alignment.
        d. Append it to the alignment.
-  3. If --keep_refs is NOT given, remove all reference sequences from the
-     final alignment (they were needed only as gap templates).
+  3. Remove gap templates unless selected with --keep_refs.
   4. Write the result to --output.
 
 Usage
@@ -316,13 +315,9 @@ def parse_args() -> argparse.Namespace:
     )
     p.add_argument(
         "--keep_refs",
-        action="store_true",
-        default=False,
-        help=(
-            "Keep reference sequences in the output alignment. "
-            "If not set, ref sequences are removed after AltRef insertion "
-            "(use when reconstruct_refs_as_species: False)."
-        ),
+        nargs="*",
+        metavar="ID",
+        help="Keep the named references, all if given without IDs, or none if omitted.",
     )
     p.add_argument(
         "--output",
@@ -369,12 +364,10 @@ def main() -> None:
     )
 
     # --- Optionally remove reference sequences ---
-    if not args.keep_refs:
-        log.info("--keep_refs not set: removing reference sequences from output.")
-        extended_aln = remove_ref_sequences(
-            alignment=extended_aln,
-            ref_prefixes=list(ref_to_altrefs.keys()),
-        )
+    # A bare --keep_refs keeps all references for standalone callers.
+    if args.keep_refs != []:
+        keep = set(args.keep_refs or [])
+        extended_aln = remove_ref_sequences(extended_aln, [r for r in ref_to_altrefs if r not in keep])
 
     # --- Validate non-empty output ---
     if not extended_aln:

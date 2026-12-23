@@ -352,6 +352,12 @@ if config.get("vcf2phylip"):
     reconstruct_map, ref_link_source, genome_files = {}, {}, {}
 else:
     reconstruct_map, ref_link_source, genome_files = discover_busco_inputs(reconstruct_dir_path, genome_dir_path)
+    if "species_list" in config:
+        selected = set(config["species_list"])
+        reconstruct_map = {s: info for s, info in reconstruct_map.items() if s in selected}
+        templates = {info["ref_prefix"] for info in reconstruct_map.values()}
+        ref_link_source = {r: path for r, path in ref_link_source.items() if r in selected or r in templates}
+
 reconstructed_species = list(reconstruct_map)
 reconstructed_refs   = sorted(ref_link_source)
 vcf_species          = [s for s, v in reconstruct_map.items() if v["source"] == "vcf"]

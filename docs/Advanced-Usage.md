@@ -58,7 +58,11 @@ alignments/pre_altref/     ← aligner output (MAFFT / MUSCLE / PRANK)
 alignments/raw/            ← reconstructed sequences inserted using reference gap positions
 ```
 
-> References removed if `reconstruct_refs_as_species: False`
+An explicit `species_list` controls the final alignment, overriding
+`reconstruct_refs_as_species`. Use complete IDs such as `A.ref1.AltRef` and
+`B.ref2.Consensus`. Both references serve as gap templates, but only `ref1`
+remains in the output if you also list `ref1`. Without `species_list`,
+`reconstruct_refs_as_species` controls whether all templates are retained.
 
 The script `workflow/scripts/add_altref_to_alignment.py` handles the insertion
 step. For each reference present in the alignment it:
@@ -68,7 +72,7 @@ step. For each reference present in the alignment it:
 3. Validates that the ungapped length matches the reference.
 4. Inserts gaps at the same positions and appends the sequence to the alignment.
 5. Matches the case (upper / lower) of the inserted sequence to the alignment convention.
-6. Removes the reference sequence from the output if `reconstruct_refs_as_species: False`.
+6. Removes any reference used only as a gap template.
 
 `common_ids` selects genes shared by all samples. Gap-aware insertion stops if a
 reference or reconstructed gene is missing, an ID is duplicated, or a reconstructed
