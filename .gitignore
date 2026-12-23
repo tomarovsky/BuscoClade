@@ -8,6 +8,10 @@ __pycache__/
 # zed
 .zed/
 
+# Local project notes
+/AGENTS.md
+/TODO.md
+
 #claude
 .claude/
 CLAUDE.md

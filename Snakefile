@@ -268,13 +268,17 @@ def get_all_genome_files() -> list[Path]:
     ]
 
 
-def get_vcf2phylip_outputs() -> list:
-    """Returns output files for the vcf2phylip route."""
+def get_tree_outputs(*, busco: bool) -> list:
+    """Return the concatenated alignment and selected tree targets for this route."""
     files = [concat_alignments_dir_path / fasta_filename]
     if config.get("iqtree"):
         files.append(iqtree_dir_path / f"{fasta_filename}.treefile")
         if config.get("draw_phylotrees"):
             files.append(iqtree_dir_path / f"{fasta_filename}.length_and_support_tree.svg")
+    if busco and config.get("astral"):
+        files.append(astral_dir_path / astral_tree)
+        if config.get("draw_phylotrees"):
+            files.append(astral_dir_path / f"{astral_tree}.svg")
     if config.get("rapidnj"):
         files.append(concat_alignments_dir_path / stockholm_filename)
         files.append(rapidnj_dir_path / rapidnj_tree)
@@ -289,6 +293,9 @@ def get_vcf2phylip_outputs() -> list:
         files.append(raxml_dir_path / raxml_tree)
         if config.get("draw_phylotrees"):
             files.append(raxml_dir_path / f"{fasta_filename}.only_tree.svg")
+    if busco and config.get("mrbayes"):
+        files.append(concat_alignments_dir_path / nexus_filename)
+        files.append(mrbayes_dir_path / f"{fasta_filename}.nex.con.tre.nwk")
     return files
 
 
@@ -319,37 +326,10 @@ def get_busco_outputs() -> list:
                 w, alignments_dir_path / "fna" / "{N}.fna", busco_blacklist=busco_blacklist
             ))
         if config.get("filtration"):
-            files += [
-                lambda w: expand_fna_from_merged_sequences(
-                    w, filtered_alignments_dir_path / "fna" / "{N}.fna", busco_blacklist=busco_blacklist
-                ),
-                concat_alignments_dir_path / fasta_filename,
-            ]
-            if config.get("iqtree"):
-                files.append(iqtree_dir_path / f"{fasta_filename}.treefile")
-                if config.get("draw_phylotrees"):
-                    files.append(iqtree_dir_path / f"{fasta_filename}.length_and_support_tree.svg")
-            if config.get("astral"):
-                files.append(astral_dir_path / astral_tree)
-                if config.get("draw_phylotrees"):
-                    files.append(astral_dir_path / f"{astral_tree}.svg")
-            if config.get("rapidnj"):
-                files.append(concat_alignments_dir_path / stockholm_filename)
-                files.append(rapidnj_dir_path / rapidnj_tree)
-                if config.get("draw_phylotrees"):
-                    files.append(rapidnj_dir_path / f"{fasta_filename}.only_tree.svg")
-            if config.get("phylip"):
-                files.append(concat_alignments_dir_path / phylip_filename)
-                files.append(phylip_dir_path / phylip_tree)
-                if config.get("draw_phylotrees"):
-                    files.append(phylip_dir_path / f"{fasta_filename}.only_tree.svg")
-            if config.get("raxml"):
-                files.append(raxml_dir_path / raxml_tree)
-                if config.get("draw_phylotrees"):
-                    files.append(raxml_dir_path / f"{fasta_filename}.only_tree.svg")
-            if config.get("mrbayes"):
-                files.append(concat_alignments_dir_path / nexus_filename)
-                files.append(mrbayes_dir_path / f"{fasta_filename}.nex.con.tre.nwk")
+            files.append(lambda w: expand_fna_from_merged_sequences(
+                w, filtered_alignments_dir_path / "fna" / "{N}.fna", busco_blacklist=busco_blacklist
+            ))
+            files.extend(get_tree_outputs(busco=True))
 
     return files
 
@@ -439,7 +419,7 @@ localrules:
 
 rule all:
     input:
-        get_vcf2phylip_outputs() if config.get("vcf2phylip") else get_busco_outputs(),
+        get_tree_outputs(busco=False) if config.get("vcf2phylip") else get_busco_outputs(),
 
 
 # ---- Load rules ----
