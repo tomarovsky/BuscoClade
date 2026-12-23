@@ -138,9 +138,8 @@ if config["alignment"] == "muscle":
             slurm_partition=config["alignment_queue"],
             runtime=config["muscle_time"],
             mem_mb=config["muscle_mem_mb"],
-        threads: config["muscle_threads"]
         shell:
-            "muscle -align {input:q} -output {output:q} -threads {threads} {params.options:q} > {log.std:q} 2>&1"
+            "muscle -in {input:q} -out {output:q} {params.options:q} > {log.std:q} 2>&1"
 
 
 # ---- Gap-aware reconstructed-sequence insertion ----

@@ -11,7 +11,7 @@ the file and pass it with `--configfile` rather than editing it directly.
 |---|---|---|---|
 | `vcf2phylip` | `False` | `True` / `False` | Use multi-sample VCF instead of BUSCO-based pipeline |
 | `quastcore` | `True` | `True` / `False` | Compute assembly statistics |
-| `alignment` | `"mafft"` | `mafft`, `muscle`, `prank` | Multiple alignment tool |
+| `alignment` | `"mafft"` | `mafft`, `muscle`, `prank` | Multiple alignment tool. MUSCLE 3 runs on one core per alignment. |
 | `filtration` | `"clipkit"` | `clipkit`, `trimal`, `gblocks` | Alignment trimming tool |
 | `iqtree` | `True` | `True` / `False` | Run IQ-TREE |
 | `astral` | `True` | `True` / `False` | Run ASTRAL-IV (multispecies coalescent) |
@@ -62,7 +62,7 @@ directories. See [[Usage#reconstructed-samples-against-a-reference-genome]].
 | Parameter | Default | Description |
 |---|---|---|
 | `mafft_params` | `"--reorder --auto"` | Flags passed to MAFFT |
-| `muscle_params` | `""` | Extra flags for MUSCLE 5 `-align`. Set the thread count with `muscle_threads`. |
+| `muscle_params` | `""` | Extra flags for MUSCLE 3, e.g. `-maxiters 2`. The old `muscle_threads` setting is ignored. |
 | `prank_params` | `"-codon"` | Flags passed to PRANK |
 | `prank_time` | `"100h"` | Must exceed 15 min. PRANK receives a termination signal 15 min before this limit. Only GNU `timeout` status 124 skips a gene. See `results/logs/prank_timeouts.txt` for skipped genes. Other failures, including a forced kill or missing alignment, stop the job. |
 
@@ -126,7 +126,6 @@ need to set them manually on the command line.
 | `processing_threads` | `1` |
 | `busco_threads` | `8` |
 | `mafft_threads` | `1` |
-| `muscle_threads` | `1` |
 | `prank_threads` | `1` |
 | `clipkit_threads` | `1` |
 | `trimal_threads` | `1` |

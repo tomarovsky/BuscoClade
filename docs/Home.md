@@ -92,7 +92,7 @@ class MERGE merge
 
 - **Ortholog extraction:** [BUSCO](https://busco.ezlab.org/)
 - **Reconstruction from a reference:** [apply_vcf_to_busco.py](Usage#reconstructed-samples-against-a-reference-genome) (VCF SNPs), apply_consensus_to_busco.py (consensus FASTAs), [vcf2phylip](https://github.com/edgardomortiz/vcf2phylip)
-- **Alignment:** [MAFFT](https://mafft.cbrc.jp/alignment/software/), [MUSCLE](https://doi.org/10.1038/s41467-022-34630-w), [PRANK](http://wasabiapp.org/software/prank/)
+- **Alignment:** [MAFFT](https://mafft.cbrc.jp/alignment/software/), [MUSCLE 3](https://doi.org/10.1093/nar/gkh340), [PRANK](http://wasabiapp.org/software/prank/)
 - **Trimming:** [ClipKIT](https://github.com/JLSteenwyk/ClipKIT), [TrimAl](http://trimal.cgenomics.org/), [GBlocks](https://academic.oup.com/mbe/article/17/4/540/1127654)
 - **Phylogenetic tree construction:** [IQTree](http://www.iqtree.org/), [MrBayes](https://nbisweden.github.io/MrBayes/), [ASTRAL-IV](https://doi.org/10.1093/molbev/msaf172), [RapidNJ](https://birc.au.dk/software/rapidnj), [PHYLIP](https://phylipweb.github.io/phylip/), [RAxML-NG](https://github.com/amkozlov/raxml-ng)
 - **Visualization:** [Etetoolkit](http://etetoolkit.org/), [Matplotlib](https://matplotlib.org/stable/)

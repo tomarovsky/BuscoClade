@@ -170,7 +170,19 @@ Dry run to preview all steps:
 snakemake --configfile config/default.yaml --dry-run
 ```
 
-Remove `--dry-run` and add `--cores N` to start the actual run.
+To start a local run, set the number of cores and enable Conda:
+
+```bash
+snakemake --configfile config/default.yaml --cores 8 --use-conda
+```
+
+Snakemake creates the environment automatically. If you set `use_existing_envs: True`,
+create `buscoclade_main` in advance. If you already have an environment with MUSCLE 5,
+use the YAML below to create a fresh environment with MUSCLE 3 instead:
+
+```bash
+conda env create -f workflow/envs/buscoclade_main.yaml
+```
 
 ### Running on a cluster
  
@@ -179,10 +191,10 @@ instead of `--cores` to submit jobs to the scheduler:
  
 ```bash
 # Slurm
-snakemake --profile profiles/slurm/ --configfile config/default.yaml
+snakemake --profile profile/slurm/ --configfile config/default.yaml
  
 # PBS
-snakemake --profile profiles/pbs/ --configfile config/default.yaml
+snakemake --profile profile/pbs/ --configfile config/default.yaml
 ```
  
 Resource allocation (partition, threads, memory, runtime) is configured

@@ -14,8 +14,7 @@ if config.get("vcf2phylip"):
         benchmark:
             benchmark_dir_path / f"vcf2phylip.{prefix}.benchmark.txt",
         conda:
-            config["conda"]["buscoclade_main"]["name"] if config["use_existing_envs"]
-            else ("../../%s" % config["conda"]["buscoclade_main"]["yaml"]),
+            main_env
         resources:
             slurm_partition=config["processing_queue"],
             runtime=config["processing_time"],

@@ -26,11 +26,12 @@ def test_muscle_alignment(tmp_path):
     target = "results/alignments/raw/fna/gene.merged.fna"
     run = subprocess.run(
         ["snakemake", "--snakefile", str(ROOT / "Snakefile"), target, "--cores", "2", "-p",
-         "--config", "alignment=muscle", "muscle_threads=2",
+         "--config", "alignment=muscle", "muscle_params=-maxiters 2",
          "--allowed-rules", "merged_sequences", "muscle"],
         cwd=tmp_path, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60,
     )
     assert run.returncode == 0, run.stdout
-    assert "-threads 2" in run.stdout
+    assert "muscle -in " in run.stdout and "-maxiters 2" in run.stdout
+    assert "-threads" not in run.stdout
     alignment = AlignIO.read(tmp_path / target, "fasta")
     assert {r.id: str(r.seq).replace("-", "").upper() for r in alignment} == sequences

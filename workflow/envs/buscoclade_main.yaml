@@ -6,7 +6,7 @@ dependencies:
   - busco=6.0.0
   - prank
   - mafft
-  - muscle=5
+  - muscle=3  # BUSCO 6.0.0 depends on PASTA, which requires MUSCLE <4.
   - clipkit
   - gblocks
   - trimal
@@ -17,8 +17,7 @@ dependencies:
   - phylip
   - raxml-ng
   - gotree
-  - bedtools
-  - bcftools
+  - htslib  # tabix for VCF indexing
   - samtools
   - biopython
   - pysam

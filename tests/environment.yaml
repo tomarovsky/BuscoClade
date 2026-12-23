@@ -13,7 +13,7 @@ dependencies:
   - pysam
   - ete3
   - legacy-cgi
-  - muscle=5
+  - muscle=3
   - prank
   - phylip
   - rapidnj
