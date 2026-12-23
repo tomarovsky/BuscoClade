@@ -57,7 +57,7 @@ directories. See [[Usage#reconstructed-samples-against-a-reference-genome]].
 | `mafft_params` | `"--reorder --auto"` | Flags passed to MAFFT |
 | `muscle_params` | `""` | Extra flags for MUSCLE 5 `-align`. Set the thread count with `muscle_threads`. |
 | `prank_params` | `"-codon"` | Flags passed to PRANK |
-| `prank_time` | `"100h"` | PRANK is killed 15 min before this limit; genes that time out are discarded |
+| `prank_time` | `"100h"` | Must exceed 15 min. PRANK receives a termination signal 15 min before this limit. Only GNU `timeout` status 124 skips a gene. See `results/logs/prank_timeouts.txt` for skipped genes. Other failures, including a forced kill or missing alignment, stop the job. |
 
 ### Filtration
 

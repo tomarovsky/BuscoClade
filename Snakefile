@@ -302,9 +302,12 @@ def get_busco_outputs() -> list:
         files.append(quastcore_dir_path / "assembly_stats.csv")
 
     if config.get("alignment"):
-        files.append(lambda w: expand_fna_from_merged_sequences(
-            w, alignments_dir_path / "fna" / "{N}.fna", busco_blacklist=busco_blacklist
-        ))
+        if config["alignment"] == "prank":
+            files.append(log_dir_path / "prank_timeouts.txt")
+        else:
+            files.append(lambda w: expand_fna_from_merged_sequences(
+                w, alignments_dir_path / "fna" / "{N}.fna", busco_blacklist=busco_blacklist
+            ))
         if config.get("filtration"):
             files += [
                 lambda w: expand_fna_from_merged_sequences(

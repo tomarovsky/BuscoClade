@@ -32,6 +32,10 @@ if config.get("alignment") == "prank":
             if v
         )
 
+    prank_minutes = parse_time_to_minutes(config["prank_time"]) - 15
+    if prank_minutes <= 0:
+        raise ValueError("prank_time must exceed the 15-minute timeout margin")
+
     rule prank:
         input:
             _aligner_input,
@@ -40,7 +44,7 @@ if config.get("alignment") == "prank":
         params:
             prefix=lambda wildcards, output: output[0][:-4],
             options=config["prank_params"],
-            timeout=lambda wildcards: f"{parse_time_to_minutes(config['prank_time']) - 15}m",
+            timeout=f"{prank_minutes}m",
         log:
             std=log_dir_path / "prank.{N}.log",
             cluster_log=cluster_log_dir_path / "prank.{N}.cluster.log",
@@ -55,17 +59,36 @@ if config.get("alignment") == "prank":
             mem_mb=config["prank_mem_mb"],
         threads: config["prank_threads"]
         shell:
-            " timeout --kill-after=5m {params.timeout} "
-            " prank -d={input} -o={params.prefix} {params.options} 1> {log.std} 2>&1 "
-            " || {{ exit_code=$?; "
-            " if [ $exit_code -ne 0 ]; then "
-            "     echo 'PRANK failed or timed out (exit code: '$exit_code') for {wildcards.N}' >> {log.std}; "
-            "     touch {output}; "
-            " fi; "
-            " }}; "
-            " if [ ! -f {output} ]; then "
-            "     mv {params.prefix}.best.fas {output} >> {log.std} 2>&1; "
-            " fi; "
+            r"""
+            # PRANK can exit zero on invalid options without writing a new alignment.
+            rm -f -- {params.prefix:q}.best.fas
+            if timeout --kill-after=5m {params.timeout} prank -d={input:q} -o={params.prefix:q} {params.options} > {log.std:q} 2>&1; then
+                if [ ! -s {params.prefix:q}.best.fas ]; then
+                    echo 'PRANK produced no alignment for' {wildcards.N:q} | tee -a {log.std:q} >&2
+                    exit 1
+                fi
+                mv {params.prefix:q}.best.fas {output:q}
+            else
+                status=$?
+                if [ "$status" -ne 124 ]; then
+                    echo "PRANK failed (exit $status) for" {wildcards.N:q} | tee -a {log.std:q} >&2
+                    exit "$status"
+                fi
+                echo 'PRANK timed out; skipping' {wildcards.N:q} | tee -a {log.std:q} >&2
+                : > {output:q}
+            fi
+            """
+
+    rule prank_summary:
+        input:
+            lambda w: expand_fna_from_merged_sequences(w, alignments_dir_path / "fna" / "{N}.fna", busco_blacklist),
+        output:
+            log_dir_path / "prank_timeouts.txt",
+        localrule: True
+        run:
+            skipped = [Path(path).stem for path in input if Path(path).stat().st_size == 0]
+            Path(output[0]).write_text("".join(f"{gene}\n" for gene in skipped))
+            print(f"PRANK timeouts: {len(skipped)} of {len(input)} genes. See {output[0]}")
 
 
 if config["alignment"] == "mafft":
@@ -142,6 +165,7 @@ if reconstruct_gapaware and reconstruct_map:
         output:
             alignments_dir_path / "fna" / "{N}.fna",
         params:
+            aligner=config["alignment"],
             busco_dir=str(busco_dir_path),
             ref_to_altrefs=_json.dumps(ref_to_reconstructed),
             keep_refs="--keep_refs" if config.get("reconstruct_refs_as_species") else "",
@@ -159,6 +183,10 @@ if reconstruct_gapaware and reconstruct_map:
             mem_mb=config["processing_mem_mb"],
         threads: config["processing_threads"]
         shell:
+            " if [ {params.aligner:q} = prank ] && [ ! -s {input.raw_aln:q} ]; then "
+            "     cp {input.raw_aln:q} {output:q}; "
+            "     exit 0; "
+            " fi; "
             " workflow/scripts/add_altref_to_alignment.py "
             " --raw_aln {input.raw_aln} "
             " --busco_dir {params.busco_dir} "
