@@ -15,17 +15,18 @@ def _fasta_dict(path):
     return {r.id: str(r.seq) for r in SeqIO.parse(str(path), "fasta")}
 
 
-def test_main_concatenates_by_header_in_input_order(tmp_path):
+def test_main_concatenates_by_header_in_input_order(tmp_path, capsys):
     f1 = tmp_path / "gene1.fna"
     f2 = tmp_path / "gene2.fna"
     f1.write_text(">sp1\nAAA\n>sp2\nCCC\n")
-    f2.write_text(">sp2\nTTT\n>sp1\nGGG\n")
+    f2.write_text(">sp2\nT-TG\n>sp1\nGGGA\n")
     out = tmp_path / "concat.fna"
 
     cf.args = SimpleNamespace(input=[str(f1), str(f2)], output=str(out), species=["sp1", "sp2"])
     cf.main()
 
-    assert _fasta_dict(out) == {"sp1": "AAAGGG", "sp2": "CCCTTT"}
+    assert out.read_bytes() == b">sp1\nAAAGGGA\n>sp2\nCCCT-TG\n"
+    assert "Sequence length in output FASTA: 7\n" in capsys.readouterr().out
 
 
 def test_main_tolerates_empty_input_files(tmp_path):

@@ -5,7 +5,8 @@ from collections import defaultdict
 from Bio import SeqIO
 
 def main():
-    sequence_map = defaultdict(str)
+    sequence_map = defaultdict(list)
+    total_length = 0
     empty_files = 0
     expected = set(args.species) if args.species is not None else None
     if expected is not None and len(expected) != len(args.species):
@@ -29,8 +30,9 @@ def main():
         lengths = {len(seq) for seq in gene.values()}
         if len(lengths) != 1 or 0 in lengths:
             raise ValueError(f"{path}: invalid sequence lengths {sorted(lengths)}")
+        total_length += lengths.pop()
         for name, seq in gene.items():
-            sequence_map[name] += seq
+            sequence_map[name].append(seq)
 
     if not sequence_map:
         raise ValueError("No non-empty alignments to concatenate")
@@ -40,9 +42,11 @@ def main():
     print(f"Empty files: {empty_files}")
 
     with open(args.output, "w") as outfile:
-        for key, value in sequence_map.items():
-            outfile.write(f">{key}\n{value}\n")
-    print(f"Sequence length in output FASTA: {len(next(iter(sequence_map.values())))}")
+        for name, fragments in sequence_map.items():
+            outfile.write(f">{name}\n")
+            outfile.write("".join(fragments))
+            outfile.write("\n")
+    print(f"Sequence length in output FASTA: {total_length}")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
