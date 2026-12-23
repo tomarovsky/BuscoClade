@@ -15,6 +15,7 @@ pipeline-overview.md
 
 # Track test code, not local integration fixtures.
 tests/*
+!tests/environment.yaml
 !tests/unit/
 !tests/integration/
 tests/integration/*

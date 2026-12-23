@@ -25,7 +25,7 @@ def test_select_reconstructions_and_reference_templates(tmp_path, keep, include_
 
     selected = ["A.R1.AltRef", "B.R2.Consensus", *keep]
     cmd = ["snakemake", "--snakefile", str(ROOT / "Snakefile"), "--cores", "1", "-p",
-           "--config", "altref_gapaware_insertion=True", "use_existing_envs=True",
+           "--config", "altref_gapaware_insertion=True",
            f"reconstruct_refs_as_species={include_by_default}", f"species_list={json.dumps(selected)}"]
     plan = subprocess.run(cmd + ["-n"], cwd=tmp_path, text=True, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, timeout=60)

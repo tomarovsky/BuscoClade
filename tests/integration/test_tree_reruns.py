@@ -17,13 +17,14 @@ def test_tree_reruns_preserve_unrelated_files(tmp_path):
 
     shutil.copytree(ROOT / "workflow/rules", tmp_path / "rules")
     shutil.copy(ROOT / "config/default.yaml", tmp_path)
+    shutil.copy(ROOT / "workflow/envs/buscoclade_main.yaml", tmp_path)
     (tmp_path / "Snakefile").write_text('''
 from pathlib import Path
 import shlex
 configfile: "default.yaml"
 config["raxml_params"] = "--model GTR+G --bs-trees 2 --tree pars --seed 42"
 config["rapidnj_params"] = ""
-main_env = "buscoclade_main"
+main_env = "../buscoclade_main.yaml"
 log_dir_path = cluster_log_dir_path = benchmark_dir_path = Path("logs")
 concat_alignments_dir_path = Path("inputs")
 phylip_dir_path = rapidnj_dir_path = raxml_dir_path = Path("trees")

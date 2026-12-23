@@ -51,7 +51,7 @@ def test_vcf2phylip_fasta(tmp_path, count, filename):
 
     run = subprocess.run(
         ["snakemake", "--snakefile", str(ROOT / "Snakefile"), "vcf2phylip", "--cores", "1",
-         "--config", "vcf2phylip=True", "use_existing_envs=True"],
+         "--config", "vcf2phylip=True"],
         cwd=tmp_path, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60,
     )
     assert run.returncode == 0, run.stdout

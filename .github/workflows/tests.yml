@@ -1,0 +1,34 @@
+name: Tests
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-file: tests/environment.yaml
+          cache-environment: true
+      - name: Run unit and integration tests
+        shell: bash -el {0}
+        run: |
+          python -m pytest -q -rs tests/unit tests/integration --junitxml="$RUNNER_TEMP/tests.xml"
+          python - "$RUNNER_TEMP/tests.xml" <<'PY'
+          import sys
+          from xml.etree import ElementTree
+
+          if ElementTree.parse(sys.argv[1]).find('.//skipped') is not None:
+              sys.exit('Tests were skipped. Check the dependencies in tests/environment.yaml.')
+          PY

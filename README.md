@@ -112,6 +112,20 @@ Full documentation is available in the [Wiki](https://github.com/tomarovsky/Busc
 
 ---
 
+## Testing
+
+Run from the repository root on Linux. The tests use small synthetic inputs in
+temporary directories; no BUSCO dataset or cluster is needed.
+
+```bash
+conda env create -f tests/environment.yaml
+conda activate buscoclade-tests
+python -m pytest -q -rs tests/unit tests/integration
+```
+
+GitHub Actions runs both suites on branch pushes and pull requests. CI fails if
+any test is skipped. These checks do not build or publish container images.
+
 ## Contact
 
 Please email: <andrey.tomarovsky@gmail.com> for questions or feedback.

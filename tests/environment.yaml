@@ -1,0 +1,20 @@
+name: buscoclade-tests
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - python=3.13
+  - snakemake-minimal=9.16
+  - pytest
+  - biopython
+  - numpy
+  - pandas
+  - pysam
+  - ete3
+  - legacy-cgi
+  - muscle=5
+  - prank
+  - phylip
+  - rapidnj
+  - raxml-ng

@@ -26,7 +26,7 @@ def run_prank(tmp_path):
     def run(*options, target="results/alignments/raw/fna/gene.merged.fna"):
         return subprocess.run(
             ["snakemake", "--snakefile", str(ROOT / "Snakefile"), target, "--cores", "1",
-             "--config", "alignment=prank", "use_existing_envs=True", *options,
+             "--config", "alignment=prank", *options,
              "--allowed-rules", "merged_sequences", "prank", "add_altref_to_alignment", "prank_summary"],
             cwd=tmp_path, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60,
         )

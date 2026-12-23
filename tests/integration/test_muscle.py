@@ -26,7 +26,7 @@ def test_muscle_alignment(tmp_path):
     target = "results/alignments/raw/fna/gene.merged.fna"
     run = subprocess.run(
         ["snakemake", "--snakefile", str(ROOT / "Snakefile"), target, "--cores", "2", "-p",
-         "--config", "alignment=muscle", "muscle_threads=2", "use_existing_envs=True",
+         "--config", "alignment=muscle", "muscle_threads=2",
          "--allowed-rules", "merged_sequences", "muscle"],
         cwd=tmp_path, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60,
     )

@@ -26,7 +26,7 @@ def test_paths_with_spaces_and_multiple_options(tmp_path):
     ids = Path("analysis results/ids/species_ids/multi_copy/A.ids")
     run = subprocess.run(
         ["snakemake", "--snakefile", str(ROOT / "Snakefile"), "quastcore", str(ids), "--cores", "1",
-         "--config", "use_existing_envs=True", "output_dir=analysis results", "quastcore_params=-m 0 3 -n 50",
+         "--config", "output_dir=analysis results", "quastcore_params=-m 0 3 -n 50",
          "--allowed-rules", "quastcore", "species_multi_copy_ids"],
         cwd=work, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60,
     )
