@@ -8,7 +8,6 @@ rule phylip_dnadist:
     output:
         dnadist=phylip_dir_path / f"{phylip_filename}.dnadist",
     params:
-        outdir=phylip_dir_path,
         dnadist_params=config["phylip_dnadist_params"],
     log:
         std=log_dir_path / "phylip_dnadist.log",
@@ -24,12 +23,13 @@ rule phylip_dnadist:
         mem_mb=config["phylip_mem_mb"],
     threads: config["phylip_threads"]
     shell:
-        " if [ -d {params.outdir} ]; then "
-        "   rm -rf {params.outdir}/*; "
-        " fi; "
-        " MYPWD=$(pwd); cd {params.outdir} 2> $MYPWD/{log.std}; "
-        ' echo -e "$MYPWD/{input}\n{params.dnadist_params}Y\n" | dnadist > $MYPWD/{log.std} 2>&1; '
-        " mv outfile $MYPWD/{output.dnadist} 2> $MYPWD/{log.std}; "
+        r"""
+        work=$(mktemp -d)
+        trap 'rm -rf -- "$work"' EXIT
+        ln -s "$(realpath {input:q})" "$work/infile"
+        (cd "$work" && printf '%bY\n' {params.dnadist_params:q} | dnadist) > {log.std:q} 2>&1
+        mv "$work/outfile" {output.dnadist:q}
+        """
 
 
 rule phylip_neighbor:
@@ -39,7 +39,6 @@ rule phylip_neighbor:
         treefile=phylip_dir_path / f"{phylip_filename}.treefile",
         outfile=phylip_dir_path / f"{phylip_filename}.outfile",
     params:
-        outdir=phylip_dir_path,
         neighbor_params=config["phylip_neighbor_params"],
     log:
         std=log_dir_path / "phylip_neighbor.log",
@@ -55,10 +54,14 @@ rule phylip_neighbor:
         mem_mb=config["phylip_mem_mb"],
     threads: config["phylip_threads"]
     shell:
-        " MYPWD=$(pwd); cd {params.outdir} 2> $MYPWD/{log.std}; "
-        ' echo -e "$MYPWD/{input}\n{params.neighbor_params}Y\n" | neighbor > $MYPWD/{log.std} 2>&1; '
-        " mv outfile $MYPWD/{output.outfile} 2> $MYPWD/{log.std}; "
-        " mv outtree $MYPWD/{output.treefile} 2> $MYPWD/{log.std}; "
+        r"""
+        work=$(mktemp -d)
+        trap 'rm -rf -- "$work"' EXIT
+        ln -s "$(realpath {input:q})" "$work/infile"
+        (cd "$work" && printf '%bY\n' {params.neighbor_params:q} | neighbor) > {log.std:q} 2>&1
+        mv "$work/outfile" {output.outfile:q}
+        mv "$work/outtree" {output.treefile:q}
+        """
 
 
 rule phylip_tree_namefix:

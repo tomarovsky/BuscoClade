@@ -9,8 +9,7 @@ rule raxml:
     params:
         support=raxml_dir_path / f"{fasta_filename}.raxml.support",
         options=config["raxml_params"],
-        outdir=raxml_dir_path,
-        prefix=fasta_filename,
+        prefix=raxml_dir_path / fasta_filename,
     log:
         std=log_dir_path / "raxml.log",
         cluster_log=cluster_log_dir_path / "raxml.cluster.log",
@@ -26,10 +25,6 @@ rule raxml:
     threads: config["raxml_threads"],
     shell:
         """
-        if [ -d {params.outdir} ]; then
-            rm -rf {params.outdir}/*;
-        fi
-        mkdir -p {params.outdir};
-        raxml-ng --threads {threads} --all --msa {input} --prefix {params.outdir}/{params.prefix} {params.options} 1> {log.std} 2>&1;
-        mv {params.support} {output.treefile};
+        raxml-ng --redo --threads {threads} --all --msa {input:q} --prefix {params.prefix:q} {params.options} > {log.std:q} 2>&1
+        mv {params.support:q} {output.treefile:q}
         """

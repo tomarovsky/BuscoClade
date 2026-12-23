@@ -13,9 +13,12 @@ __pycache__/
 CLAUDE.md
 pipeline-overview.md
 
-# Test directory (integration fixtures are local; unit tests are tracked)
+# Track test code, not local integration fixtures.
 tests/*
 !tests/unit/
+!tests/integration/
+tests/integration/*
+!tests/integration/test_*.py
 
 # apptainer dev
 apptainer/buscoclade_dev*
