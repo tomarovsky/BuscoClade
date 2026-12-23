@@ -1,34 +1,34 @@
 Bootstrap: docker
-From: condaforge/miniforge3:latest
+From: continuumio/miniconda3:latest
 
 %labels
-    Version     3.1
-    Description Self-contained Apptainer/Singularity image for BuscoClade.
-                Includes the latest pipeline release from GitHub.
-                Input data is mounted at runtime via -B (bind mount).
+    Description BuscoClade pipeline from a published GitHub release. Mount data at runtime.
 
 %arguments
     BUILD_ENVS=false
+    RELEASE_TAG=latest
 
 %help
     Self-contained Apptainer/Singularity image for BuscoClade.
-    The latest BuscoClade release is bundled at /opt/buscoclade/.
+    A published BuscoClade release is bundled at /opt/buscoclade/.
     Input genomes and results are mounted from the host at runtime.
 
     ── Build ────────────────────────────────────────────────────────────────
 
-    Minimal build (Snakemake + pipeline code only, tools deployed at runtime):
+    Minimal build from the latest stable release (no checkout required):
       apptainer build --fakeroot buscoclade.sif buscoclade.def
 
     Full build (conda environments pre-built into the image):
       apptainer build --fakeroot --build-arg BUILD_ENVS=true buscoclade.sif buscoclade.def
 
+    Add --build-arg RELEASE_TAG=v3.4 to select a specific published release.
+
     ── Run ──────────────────────────────────────────────────────────────────
 
     NOTE: Use --unsquash to avoid squashfuse timeout issues.
 
-    Just run — conda environments are cached automatically in
-    $HOME/.cache/buscoclade/conda on the host:
+    Minimal builds cache environments in $HOME/.cache/buscoclade/conda.
+    For full builds, add use_existing_envs=True after --config:
 
       mkdir -p /host/path/to/.snakemake;
       mkdir -p /host/path/to/results;
@@ -50,14 +50,13 @@ From: condaforge/miniforge3:latest
 
     ── Notes ─────────────────────────────────────────────────────────────────
 
-    - Mount your input files (genomes/ and vcf_reconstruct/) to /opt/buscoclade/input/
+    - Mount genomes/, reconstruct/ or vcf2phylip/ under /opt/buscoclade/input/
     - Mount an empty or existing results directory to /opt/buscoclade/results/
-    - On first run Snakemake will create conda environments (~10-15 min);
-      subsequent runs reuse the cache and start immediately.
+    - Minimal builds create Conda environments on the first run.
+    - Check the bundled release tag and commit with apptainer inspect.
 
 %environment
-    export PATH="/opt/conda/bin:$PATH"
-    export MAMBA_NO_BANNER=1
+    export PATH="/opt/snakemake/bin:/opt/conda/bin:$PATH"
     export LC_ALL=C.UTF-8
     export LANG=C.UTF-8
     export BUSCOCLADE_DIR="/opt/buscoclade"
@@ -67,35 +66,40 @@ From: condaforge/miniforge3:latest
 
     BUILD_ENVS="{{ BUILD_ENVS }}"
 
-    # ── System tools needed for download ─────────────────────────────────────
-    apt-get update -qq && apt-get install -y --no-install-recommends \
-        curl \
-        jq \
-        && apt-get clean && rm -rf /var/lib/apt/lists/*
+    apt-get update -qq && apt-get install -y --no-install-recommends curl jq
+    rm -rf /var/lib/apt/lists/*
+
+    API=https://api.github.com/repos/tomarovsky/BuscoClade
+    REQUESTED='{{ RELEASE_TAG }}'
+    if [[ "$REQUESTED" == latest ]]; then
+        RELEASE_URL="$API/releases/latest"
+    else
+        RELEASE_URL="$API/releases/tags/$REQUESTED"
+    fi
+    TAG=$(curl -fsSL "$RELEASE_URL" | jq -er 'select(.draft == false) | .tag_name')
+    [[ "$REQUESTED" == latest || "$TAG" == "$REQUESTED" ]]
+
+    # Resolve lightweight and annotated tags before downloading immutable source.
+    OBJECT=$(curl -fsSL "$API/git/ref/tags/$TAG" | jq -er '.object')
+    while [[ $(jq -r '.type' <<< "$OBJECT") == tag ]]; do
+        TAG_SHA=$(jq -er '.sha' <<< "$OBJECT")
+        OBJECT=$(curl -fsSL "$API/git/tags/$TAG_SHA" | jq -er '.object')
+    done
+    REVISION=$(jq -er 'select(.type == "commit") | .sha' <<< "$OBJECT")
+    [[ "$REVISION" =~ ^[0-9a-f]{40}$ ]]
+    echo ">>> Bundling BuscoClade $TAG ($REVISION)"
+    mkdir -p /opt/buscoclade/.snakemake
+    curl -fsSL "$API/tarball/$REVISION" | tar -xz --strip-components=1 -C /opt/buscoclade
+    echo "$TAG" > /opt/buscoclade/.release_tag
+    echo "$REVISION" > /opt/buscoclade/.revision
+    printf 'Version %s\nRevision %s\n' "$TAG" "$REVISION" >> "$APPTAINER_LABELS"
 
     # ── Install Snakemake ────────────────────────────────────────────────────
-    mamba install -n base -c conda-forge -c bioconda -c nodefaults \
-        "snakemake=9.16" snakemake-executor-plugin-cluster-generic \
-        --yes --quiet
-
-    # ── Download latest BuscoClade release from GitHub ───────────────────────
-    echo ">>> Fetching latest BuscoClade release info..."
-    REPO="tomarovsky/BuscoClade"
-    API_URL="https://api.github.com/repos/${REPO}/releases/latest"
-
-    RELEASE_INFO=$(curl -fsSL "${API_URL}")
-    TAG=$(echo "${RELEASE_INFO}" | jq -r '.tag_name')
-    TARBALL_URL=$(echo "${RELEASE_INFO}" | jq -r '.tarball_url')
-
-    echo ">>> Latest release: ${TAG}"
-    echo ">>> Downloading from: ${TARBALL_URL}"
-
-    mkdir -p /opt/buscoclade
-    curl -fsSL "${TARBALL_URL}" \
-        | tar -xz --strip-components=1 -C /opt/buscoclade
-
-    echo "${TAG}" > /opt/buscoclade/.release_tag
-    echo ">>> BuscoClade ${TAG} installed to /opt/buscoclade"
+    # Keep Snakemake independent of the Python version in Miniconda's base.
+    export PATH="/opt/conda/bin:$PATH"
+    printf 'channels:\n  - conda-forge\n  - bioconda\n' > /opt/conda/.condarc
+    conda create --yes --prefix /opt/snakemake --override-channels -c conda-forge -c bioconda \
+        "python=3.13" "snakemake=9.16" snakemake-executor-plugin-cluster-generic pandas
 
     # ── Full mode: pre-build all workflow conda environments ──────────────────
     if [ "${BUILD_ENVS}" = "true" ]; then
@@ -113,9 +117,7 @@ From: condaforge/miniforge3:latest
             [ -f "${yaml}" ] || continue
             env_name=$(basename "${yaml}" | sed 's/\.\(yaml\|yml\)$//')
             echo "  --> Building environment: ${env_name}"
-            mamba env create \
-                --file "${yaml}" \
-                --yes --quiet
+            conda env create --file "${yaml}" --quiet
         done
 
         echo ">>> All environments built successfully."
@@ -124,44 +126,30 @@ From: condaforge/miniforge3:latest
     fi
 
     # ── Clean up ─────────────────────────────────────────────────────────────
-    mamba clean --all --yes
+    conda clean --all --yes
 
 %runscript
     #!/bin/bash
     set -euo pipefail
 
-    # Conda environments are cached on the host under $HOME/.cache/buscoclade/conda
-    # so they persist across runs and are never written to the read-only container.
-    # Override by setting BUSCOCLADE_CONDA_PREFIX before calling apptainer exec.
-    if [ -d "/opt/buscoclade/envs" ]; then
-        # Full image: use pre-built environments bundled in the image
-        CONDA_PREFIX="/opt/buscoclade/envs"
-        exec snakemake \
-            --snakefile /opt/buscoclade/Snakefile \
-            --directory /opt/buscoclade \
-            --use-conda \
-            --conda-frontend mamba \
-            --conda-prefix "${CONDA_PREFIX}" \
-            "$@"
+    # Keep the Snakemake cache separate from Conda's active environment.
+    prefix="${BUSCOCLADE_CONDA_PREFIX:-${HOME}/.cache/buscoclade/conda}"
+    if [ -d /opt/buscoclade/envs ]; then
+        prefix=/opt/buscoclade/envs
     else
-        # Minimal image: cache on the host
-        CONDA_PREFIX="${BUSCOCLADE_CONDA_PREFIX:-${HOME}/.cache/buscoclade/conda}"
-        mkdir -p "${CONDA_PREFIX}"
-        exec snakemake \
-            --snakefile /opt/buscoclade/Snakefile \
-            --directory /opt/buscoclade \
-            --use-conda \
-            --conda-frontend mamba \
-            --conda-prefix "${CONDA_PREFIX}" \
-            "$@"
+        mkdir -p "$prefix"
     fi
+    exec snakemake --snakefile /opt/buscoclade/Snakefile --directory /opt/buscoclade \
+        --use-conda --conda-prefix "$prefix" "$@"
 
 %test
     echo "=== Checking image ==="
-    mamba --version
+    set -e
+    conda --version
     snakemake --version
-    echo "--- BuscoClade release ---"
-    cat /opt/buscoclade/.release_tag
+    echo "--- BuscoClade tag and revision ---"
+    cat /opt/buscoclade/.release_tag /opt/buscoclade/.revision
+    test -f /opt/buscoclade/Snakefile || exit 1
     echo "--- Pipeline structure ---"
     ls /opt/buscoclade/
     if [ -d /opt/buscoclade/envs ]; then

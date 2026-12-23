@@ -2,9 +2,9 @@
 
 ## Overview
 
-The image is fully self-contained: the latest BuscoClade release is bundled
-at `/opt/buscoclade/` during the build. Input data is mounted from the host
-at runtime via `-B` (bind mount).
+The image bundles a published BuscoClade release at `/opt/buscoclade/`.
+It uses Miniconda3, with Snakemake 9.16 and Python 3.13 installed separately
+in `/opt/snakemake/`. Mount input data and results at runtime via `-B`.
 
 Two image variants are available:
 
@@ -19,7 +19,13 @@ Two image variants are available:
 
 ## 1. Pull pre-built image from GHCR
 
-The easiest way to get started — no build required:
+Automatic builds run on release publication, not on pushes. To rebuild an
+existing release, run **Build and Push Apptainer Container** in GitHub Actions
+from a branch containing this workflow and enter the published tag in
+`release_tag`. The branch supplies the build recipe, not the pipeline source.
+Both variants are checked against the tag's commit SHA and pipeline file
+checksums before publishing. Only an
+automatic build of the latest stable release updates `:latest`.
 
 ```bash
 # Latest minimal image
@@ -36,19 +42,26 @@ apptainer pull buscoclade.sif oras://ghcr.io/tomarovsky/buscoclade:vX.Y.Z-full
 
 ## 2. Build locally
 
-If you prefer to build the image yourself:
+Only `buscoclade.def` is needed. Run the commands from the directory containing
+that file. By default, the build resolves GitHub's latest stable release and
+downloads its source by commit SHA. Local code changes are not included.
+Selecting a release pins the pipeline source, not the base image or all packages.
 
 ### Minimal image (default)
 
 ```bash
-apptainer build --fakeroot apptainer/buscoclade.sif apptainer/buscoclade.def
+# Latest stable release
+apptainer build --fakeroot buscoclade.sif buscoclade.def
+
+# Specific published release (also works with BUILD_ENVS=true)
+apptainer build --fakeroot --build-arg RELEASE_TAG=v3.3 buscoclade-v3.3.sif buscoclade.def
 ```
 
 ### Full image (all conda environments pre-built)
 
 ```bash
 apptainer build --fakeroot --build-arg BUILD_ENVS=true \
-    apptainer/buscoclade.sif apptainer/buscoclade.def
+    buscoclade.sif buscoclade.def
 ```
 
 > If `--fakeroot` is not available on your system, build on a machine with
@@ -58,8 +71,8 @@ apptainer build --fakeroot --build-arg BUILD_ENVS=true \
 
 ## 3. Run the pipeline
 
-The `%runscript` handles `--use-conda`, `--conda-frontend`, `--conda-prefix`,
-and `--directory` automatically — pass any Snakemake arguments directly after
+The `%runscript` handles `--use-conda`, `--conda-prefix` and `--directory`
+automatically — pass any Snakemake arguments directly after
 the image name.
 
 > **Note:** Use `--unsquash` to avoid squashfuse timeout issues on network
@@ -163,8 +176,8 @@ apptainer run ... buscoclade.sif ...
 
 ### Full image
 
-Conda environments are pre-built inside the image at `/opt/buscoclade/envs/`.
-The `%runscript` detects them automatically — no extra configuration needed.
+The full image includes named Conda environments. Set `use_existing_envs=True`
+in `--config` so Snakemake uses them instead of building new environments.
 
 ---
 
@@ -174,9 +187,6 @@ The `%runscript` detects them automatically — no extra configuration needed.
 /opt/buscoclade/          # pipeline code (read-only, bundled at build time)
     .snakemake/           # ← mount: -B /host/path/to/.snakemake:/opt/buscoclade/.snakemake
     input/                # ← mount: -B /host/path/to/input/:/opt/buscoclade/input
-        genomes/
-        reconstruct/
-        vcf2phylip/
     results/              # ← mount: -B /host/path/to/results/:/opt/buscoclade/results
     config/
         default.yaml      # full list of pipeline options
@@ -185,7 +195,8 @@ The `%runscript` detects them automatically — no extra configuration needed.
     profile/
         slurm/
         pbs/
-    .release_tag          # bundled pipeline version
+    .release_tag          # resolved release tag
+    .revision             # full commit SHA of the bundled source
 ```
 
 ---
@@ -208,5 +219,10 @@ to the cluster — `.sif` files are fully portable.
 
 **Check which pipeline version is bundled in the image:**
 ```bash
-apptainer exec buscoclade.sif cat /opt/buscoclade/.release_tag
+apptainer inspect buscoclade.sif
+apptainer exec buscoclade.sif cat /opt/buscoclade/.release_tag /opt/buscoclade/.revision
 ```
+
+Record the `Version` and `Revision` labels for reproducibility. The
+`org.opencontainers.image.*` labels may describe the Miniconda base image.
+Older BuscoClade images may contain only `.release_tag`.
