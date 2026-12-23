@@ -3,7 +3,6 @@ import gzip
 import os
 import re
 
-import pandas as pd
 from snakemake.utils import validate
 
 
@@ -197,15 +196,17 @@ def extract_samples_from_vcf(vcf_file: Path) -> list:
     raise ValueError(f"No header line found in VCF file {vcf_file}")
 
 
-def load_busco_blacklist(blacklist_path: Path):
-    """Load BUSCO blacklist from file."""
+def load_busco_blacklist(blacklist_path: Path) -> set[str]:
+    """Read one BUSCO ID per line, ignoring blanks and comments."""
     try:
-        df = pd.read_csv(blacklist_path, sep="\t", header=None, comment="#")
-        if not df.empty:
-            return df.squeeze().tolist()
-    except (pd.errors.EmptyDataError, Exception) as e:
-        print(f"Warning: Could not load BUSCO blacklist from {blacklist_path}: {e}")
-    return None
+        lines = blacklist_path.read_text(encoding="utf-8-sig").splitlines()
+    except FileNotFoundError:
+        if blacklist_path == Path("input/BUSCO.blacklist"):
+            return set()
+        raise
+    ids = {line.partition("#")[0].strip() for line in lines}
+    ids.discard("")
+    return ids
 
 
 def expand_fna_from_merged_sequences(wildcards, template, busco_blacklist=None):
@@ -401,10 +402,8 @@ species_list_for_raw_alignment = (
 
 # ---- BUSCO blacklist ----
 busco_blacklist = None
-if "busco_blacklist" in config:
-    blacklist_path = Path(config["busco_blacklist"])
-    if blacklist_path.exists():
-        busco_blacklist = load_busco_blacklist(blacklist_path)
+if not config.get("vcf2phylip") and config.get("busco_blacklist"):
+    busco_blacklist = load_busco_blacklist(Path(config["busco_blacklist"]))
 
 
 # ---- "All" rule ----

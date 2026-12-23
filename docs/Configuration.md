@@ -32,7 +32,7 @@ the file and pass it with `--configfile` rather than editing it directly.
 | `busco_dataset_path` | `"path/to/busco_datasets/ortho_odb12/"` | Path to pre-downloaded OrthoDB dataset |
 | `busco_options` | `"--offline"` | Extra BUSCO flags; use `"--offline"` to run without internet |
 | `busco_mode` | `"genome"` | BUSCO mode |
-| `busco_blacklist` | `"input/BUSCO.blacklist"` | File with BUSCO IDs to exclude (optional) |
+| `busco_blacklist` | `"input/BUSCO.blacklist"` | One BUSCO ID per line. Blank lines and `#` comments are ignored. The default file may be absent; a custom path must be readable. Set `""` to disable filtering. |
 | `busco_histogram_colors` | `"#23b4e8,#008dbf,#fbbc04,#ea4335"` | Bar colors for S, D, F, M in the BUSCO histogram |
 
 ### Reconstruction (VCF SNPs and/or consensus FASTAs)
