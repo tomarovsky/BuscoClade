@@ -1,0 +1,7 @@
+use_existing_envs: true
+vcf2phylip: false
+genome_dir: tests/main/input/genomes/
+reconstruct_dir: tests/main/input/reconstruct/
+busco_blacklist: tests/main/input/BUSCO.blacklist
+output_dir: tests/main/results/
+tree_visualization_params: "--outgroup genome_1"

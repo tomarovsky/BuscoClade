@@ -114,7 +114,7 @@ Full documentation is available in the [Wiki](https://github.com/tomarovsky/Busc
 
 ## Testing
 
-Run from the repository root on Linux. The tests use small synthetic inputs in
+Run from the repository root on Linux. Unit and integration tests use small synthetic inputs in
 temporary directories; no BUSCO dataset or cluster is needed.
 
 ```bash
@@ -125,6 +125,9 @@ python -m pytest -q -rs tests/unit tests/integration
 
 GitHub Actions runs both suites on branch pushes and pull requests. CI fails if
 any test is skipped. These checks do not build or publish container images.
+
+For local end-to-end runs, see the [testing guide](tests/README.md). It covers
+fixture setup, dry runs, full workflows and inspecting logs after a failure.
 
 ## Contact
 

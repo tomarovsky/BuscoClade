@@ -17,11 +17,24 @@ __pycache__/
 CLAUDE.md
 pipeline-overview.md
 
-# Track test code, not local integration fixtures.
+# Track test code and the two small E2E fixtures, not local runs.
 tests/*
+!tests/README.md
 !tests/environment.yaml
+!tests/main/
+!tests/vcf2phylip/
+tests/main/*
+tests/vcf2phylip/*
+!tests/main/config.yaml
+!tests/vcf2phylip/config.yaml
+!tests/main/input/
+!tests/vcf2phylip/input/
+tests/main/input/genomes/reference.*.fasta
+tests/main/input/**/*.tbi
+tests/main/input/**/*.fai
 !tests/unit/
 !tests/integration/
+!tests/e2e/
 tests/integration/*
 !tests/integration/test_*.py
 

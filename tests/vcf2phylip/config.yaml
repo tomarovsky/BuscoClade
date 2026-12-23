@@ -1,0 +1,5 @@
+use_existing_envs: true
+vcf2phylip: true
+vcf2phylip_dir: tests/vcf2phylip/input/vcf2phylip/
+output_dir: tests/vcf2phylip/results/
+tree_visualization_params: "--outgroup 15_10"
