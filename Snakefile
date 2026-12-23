@@ -375,21 +375,25 @@ ref_link_basenames = sorted(ref_link_source_by_basename)
 genome_species = sorted(genome_files)
 
 # ---- Species list ----
-if "species_list" not in config:
-    if not config.get("vcf2phylip"):
-        config["species_list"] = get_species_list(reconstructed_species, genome_species, reconstructed_refs)
-    else:
-        vcf_file = list(vcf2phylip_dir_path.rglob("*.vcf.gz"))
-        if len(vcf_file) != 1:
-            raise ValueError(
-                f"vcf2phylip requires exactly one VCF in {vcf2phylip_dir_path}, "
-                f"found {len(vcf_file)}: {vcf_file}"
-            )
-        vcf_file = vcf_file[0]
-        prefix = vcf_file.name.replace(".vcf.gz", "")
-        config["species_list"] = extract_samples_from_vcf(vcf_file)
+if config.get("vcf2phylip"):
+    vcf_files = sorted(p for p in vcf2phylip_dir_path.rglob("*.vcf.gz") if p.is_file())
+    if len(vcf_files) != 1:
+        raise ValueError(
+            f"vcf2phylip requires exactly one VCF in {vcf2phylip_dir_path}, "
+            f"found {len(vcf_files)}: {vcf_files}"
+        )
+    if "species_list" in config:
+        raise ValueError(
+            "vcf2phylip does not support species_list. Remove species_list and "
+            "provide a VCF containing only the samples to analyze."
+        )
+    vcf_file = vcf_files[0]
+    prefix = vcf_file.name.removesuffix(".vcf.gz")
+    config["species_list"] = extract_samples_from_vcf(vcf_file)
+elif "species_list" not in config:
+    config["species_list"] = get_species_list(reconstructed_species, genome_species, reconstructed_refs)
 
-    print("Species list:", config["species_list"])
+print("Species list:", config["species_list"])
 
 
 # Species without reconstructed samples for raw alignment (refs stay — gaps are

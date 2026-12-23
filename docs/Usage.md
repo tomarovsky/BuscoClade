@@ -101,6 +101,10 @@ multi-sample VCF, bypassing BUSCO and sequence alignment. The converter requires
 called genotypes in at least four samples per site, or in all samples if the VCF
 contains fewer than four. The default output is `results/concat_alignments/concat_alignment.fna`.
 
+This route uses every sample in the VCF header. Do not set `species_list` with
+`vcf2phylip: True`; the workflow rejects this combination. To analyze a subset,
+provide a VCF containing only the desired samples.
+
 Place exactly one multi-sample `.vcf.gz` file into `input/vcf2phylip/` and
 enable the option in the config:
 
