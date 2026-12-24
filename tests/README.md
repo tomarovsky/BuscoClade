@@ -44,7 +44,7 @@ fixture download is needed. The expected sample IDs are listed in
 These are the project's original manual test fixtures. `main` exercises two
 references, each with two single-sample VCFs. The first reference also has two
 consensus FASTAs. The direct VCF scenario bypasses BUSCO. Snakemake creates
-missing indexes and reference links in the temporary working copy.
+missing indexes and reference links in an isolated working copy.
 
 ```bash
 # Plan both scenarios, or select just one with -k
@@ -90,16 +90,21 @@ The tests check alignment length and sample IDs, Newick tree leaves and SVGs.
 `main` also checks BUSCO summaries and filtered gene IDs against the blacklist.
 A final dry run checks that Snakemake would not repeat completed jobs.
 
+Full runs write directly to `tests/main/results/` or `tests/vcf2phylip/results/`
+from the start. Partial results remain there if a run fails. Keep the hidden
+`.input/` working copy inside `results/` so relative FASTA links stay valid.
+Move or rename the entire `results/` directory before repeating a full run;
+the test refuses to overwrite it. Dry runs do not create or modify `results/`.
+
 ## 5. Inspect a failure
 
-`-s` prints the absolute log path for each scenario. In that pytest temporary
-directory, look for:
+Snakemake writes logs next to `results/` in `tests/main/` or `tests/vcf2phylip/`.
+`-s` prints the absolute path as each step starts:
 
 - `plan.log` — the initial dry run, if selected.
 - `pipeline.log` — full execution, including shell commands.
-- `tests/<scenario>/results/logs/` — individual tool logs.
-- `tests/<scenario>/results/` — alignments, summaries and trees.
 - `rerun.log` — the final dry run after output checks pass.
 
-Copy any logs or outputs you need to keep before later pytest runs clean up
-old temporary directories. To stop at the first failure, add `-x`.
+Each step replaces its own log when it starts.
+Individual tool logs persist in `tests/<scenario>/results/logs/` in the repository.
+To stop at the first failure, add `-x`.

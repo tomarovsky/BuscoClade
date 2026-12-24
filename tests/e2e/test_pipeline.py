@@ -78,7 +78,7 @@ def test_pipeline(case, tmp_path, pytestconfig):
             return [name for name in names if (Path(directory) / name).is_symlink() and Path(name).stem in REFS]
         return []
 
-    shutil.copytree(source / "input", scenario / "input", ignore=ignore_reference_links)
+    scenario.mkdir(parents=True)
     shutil.copy(source / "config.yaml", scenario)
     shutil.copy(ROOT / "Snakefile", tmp_path)
     for directory in ("config", "workflow"):
@@ -97,7 +97,7 @@ def test_pipeline(case, tmp_path, pytestconfig):
             pytest.fail("Set BUSCO_DATASET_PATH to the local saccharomycetes_odb12 directory")
 
     def run(log_name, *options):
-        log = tmp_path / log_name
+        log = source / log_name
         print(f"Snakemake log: {log}", flush=True)
         with log.open("w") as stream:
             proc = subprocess.run([*cmd, *options], cwd=tmp_path, stdout=stream, stderr=subprocess.STDOUT)
@@ -105,6 +105,19 @@ def test_pipeline(case, tmp_path, pytestconfig):
             pytest.fail(f"Snakemake failed ({log}):\n{log.read_text()[-3000:]}")
         return log
 
+    inputs = scenario / "input"
+    if mode == "run":
+        destination = source / "results"
+        try:
+            destination.mkdir()
+        except FileExistsError:
+            pytest.fail(f"Move or rename {destination} before running {case}; existing results are preserved")
+        print(f"Results: {destination}", flush=True)
+        (scenario / "results").symlink_to(destination, target_is_directory=True)
+        # Relative FASTA links must survive pytest's temporary directory cleanup.
+        inputs = destination / ".input"
+        (scenario / "input").symlink_to(inputs, target_is_directory=True)
+    shutil.copytree(source / "input", inputs, ignore=ignore_reference_links)
     if mode == "dry-run":
         run("plan.log", "--dry-run")
         return
