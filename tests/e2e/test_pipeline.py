@@ -1,4 +1,5 @@
 """Local end-to-end checks for the two reference fixtures."""
+import fcntl
 import os
 import shutil
 import subprocess
@@ -64,7 +65,7 @@ def check_results(case, scenario):
 
 
 @pytest.mark.parametrize("case", SAMPLES)
-def test_pipeline(case, tmp_path, pytestconfig):
+def test_pipeline(case, tmp_path, pytestconfig, request):
     mode = pytestconfig.getoption("--e2e")
     if not mode:
         pytest.skip("Select --e2e=dry-run or --e2e=run explicitly")
@@ -107,11 +108,22 @@ def test_pipeline(case, tmp_path, pytestconfig):
 
     inputs = scenario / "input"
     if mode == "run":
+        lock = (source / "config.yaml").open()
+        request.addfinalizer(lock.close)
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            pytest.fail(f"Another {case} run is active")
         destination = source / "results"
+        if pytestconfig.getoption("--e2e-clean") and destination.exists():
+            # Only full E2E runs create the private input copy.
+            if source.is_symlink() or destination.is_symlink() or not (destination / ".input").is_dir():
+                pytest.fail(f"Refusing to delete unrecognized E2E results: {destination}")
+            shutil.rmtree(destination)
         try:
             destination.mkdir()
         except FileExistsError:
-            pytest.fail(f"Move or rename {destination} before running {case}; existing results are preserved")
+            pytest.fail(f"Move or rename {destination}, or use --e2e-clean to delete previous E2E results")
         print(f"Results: {destination}", flush=True)
         (scenario / "results").symlink_to(destination, target_is_directory=True)
         # Relative FASTA links must survive pytest's temporary directory cleanup.

@@ -93,8 +93,17 @@ A final dry run checks that Snakemake would not repeat completed jobs.
 Full runs write directly to `tests/main/results/` or `tests/vcf2phylip/results/`
 from the start. Partial results remain there if a run fails. Keep the hidden
 `.input/` working copy inside `results/` so relative FASTA links stay valid.
-Move or rename the entire `results/` directory before repeating a full run;
-the test refuses to overwrite it. Dry runs do not create or modify `results/`.
+Existing results are protected by default. Move them aside to keep them, or
+use `--e2e-clean` to permanently delete the selected scenario's entire `results/`
+before starting from scratch:
+
+```bash
+python -m pytest tests/e2e -vs --e2e=run --e2e-clean -k main
+python -m pytest tests/e2e -vs --e2e=run --e2e-clean -k vcf2phylip
+```
+
+Without `-k`, both scenarios are selected. Cleanup requires the `.input/` working
+copy and refuses symlinked results. Dry runs never clean `results/`.
 
 ## 5. Inspect a failure
 
